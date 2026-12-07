@@ -1,0 +1,47 @@
+{
+  "body_pages": 54,
+  "note_pages": 14,
+  "notes": 76,
+  "marked_ranges": 207,
+  "status_counts": {
+    "unverified": 28,
+    "verified": 19,
+    "major": 19,
+    "minor": 10
+  },
+  "matrix": {
+    "page": 56,
+    "rows": 3,
+    "theorem_columns": 4
+  },
+  "highlight_pages": [
+    1,
+    6,
+    9,
+    12,
+    13,
+    15,
+    17,
+    19,
+    20,
+    21,
+    22,
+    25,
+    26,
+    27,
+    29,
+    30,
+    31,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42
+  ],
+  "sha256": "148830d9b3beae85b930256bac76285437acf79457e97a741fad6cf274cdde1d"
+}

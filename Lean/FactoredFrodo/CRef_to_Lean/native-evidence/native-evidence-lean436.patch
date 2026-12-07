@@ -1,0 +1,180 @@
+diff --git a/Frodo/ReachableContracts.lean b/Frodo/ReachableContracts.lean
+--- a/Frodo/ReachableContracts.lean
++++ b/Frodo/ReachableContracts.lean
+@@ -94,7 +94,7 @@
+     (k : KeyCoins p) :
+     keyProgram p h k ops = keyProgram p fipsPrimitives k := by
+   simp (disch := shapes) only [keyProgram, sha, sampled, packM, hc.shake, hc.sample,
+-    mulAS_eq hc, hc.pack]
++    mulAS_eq hc, hc.pack _ (by shapes : (p.n, 8) ∈ matrices p)]
+ 
+ private theorem material_eq (p : Profile) (h : Primitives) (ops : HelperABI p) (hc : Contracts p h ops)
+     (slot : Nat) (pkh msg : Buf p.secBytes) (salt : Buf p.saltBytes) :
+@@ -106,19 +106,24 @@
+     regenerate slot p h pk msg seed first ops =
+     regenerate slot p fipsPrimitives pk msg seed first (idealABI p fipsPrimitives) := by
+   simp (disch := shapes) only [regenerate, sha, sampled, packM, unpackM, hc.shake, hc.sample,
+-    mulSA_eq hc, hc.pack, hc.unpack, hc.mulSB, hc.encode, hc.add]
++    mulSA_eq hc, hc.pack _ (by shapes : (8, p.n) ∈ matrices p),
++    hc.unpack p.n 8 _ (by shapes), hc.mulSB, hc.encode, hc.add]
+ 
+ private theorem enc_eq (p : Profile) (h : Primitives) (ops : HelperABI p) (hc : Contracts p h ops)
+     (pk : Buf p.pkBytes) (e : EncCoins p) :
+     encProgram p h pk e ops = encProgram p fipsPrimitives pk e := by
+   simp (disch := shapes) only [encProgram, sha, material_eq _ _ _ hc, regen_eq _ _ _ hc,
+-    packM, hc.shake, hc.pack]
++    packM, hc.shake, hc.pack _ (by shapes : (8, p.n) ∈ matrices p),
++    hc.pack _ (by shapes : (8, 8) ∈ matrices p)]
+ 
+ private theorem dec_eq (p : Profile) (h : Primitives) (ops : HelperABI p) (hc : Contracts p h ops)
+     (ct : Buf p.ctBytes) (sk : Buf p.skBytes) :
+     decProgram p h ct sk ops = decProgram p fipsPrimitives ct sk := by
+   simp (disch := shapes) only [decProgram, sha, material_eq _ _ _ hc, regen_eq _ _ _ hc, unpackM,
+-    checkM, choose, hc.shake, hc.unpack, hc.mulBS, hc.sub, hc.decode, hc.verify, hc.select]
++    checkM, choose, hc.shake, hc.unpack 8 p.n _ (by shapes), hc.unpack 8 8 _ (by shapes),
++    hc.mulBS, hc.sub, hc.decode,
++    hc.verify (comparisonWords (d := p.d) (r := 8) (c := p.n) _ _) (by shapes),
++    hc.verify (comparisonWords (d := p.d) (r := 8) (c := 8) _ _) (by shapes), hc.select]
+ 
+ /-- On reachable shapes the supplied implementation itself meets the public
+ standard target, whatever it does at other sizes. No global extension axiom
+diff --git a/genmul-c/Contract.lean b/genmul-c/Contract.lean
+--- a/genmul-c/Contract.lean
++++ b/genmul-c/Contract.lean
+@@ -44,7 +44,6 @@
+   have tr := fold_tracks (fun k => (pre k).setWidth d)
+       (fun j => (a j).setWidth d * (s j).setWidth d) (by
+         intro k h
+-        dsimp only
+         rw [ps k h, BitVec.setWidth_add _ _ hd, BitVec.setWidth_mul _ _ hd])
+   simpa [p0] using tr.symm
+ 
+diff --git a/linked-aes/Plan.inc.lean b/linked-aes/Plan.inc.lean
+--- a/linked-aes/Plan.inc.lean
++++ b/linked-aes/Plan.inc.lean
+@@ -52,15 +52,17 @@
+ private theorem order (o : Operations) (k b : Vector UInt8 16) :
+     (Vector.ofFn fun i : Fin 16 => (plan.foldl (step o) ⟨b.toArray,k.toArray,1⟩).state[i.val]!) =
+     rounds o k b := by
+-  have hr : List.range' (1 : Nat) ([1:11] : Std.Range).size 1 = [1,2,3,4,5,6,7,8,9,10] := by decide
++  have hr : List.range' (1 : Nat) ([1:11] : Std.Legacy.Range).size 1 = [1,2,3,4,5,6,7,8,9,10] := by decide
++  have pure_id {X : Type} (x : X) : (pure x : Id X) = x := rfl
++  have bind_id {X Y : Type} (x : Id X) (f : X → Id Y) : (x >>= f) = f x := rfl
+   have hp : plan = [.add,
+       .key,.double,.sub,.mix,.add,.key,.double,.sub,.mix,.add,.key,.double,.sub,.mix,.add,
+       .key,.double,.sub,.mix,.add,.key,.double,.sub,.mix,.add,.key,.double,.sub,.mix,.add,
+       .key,.double,.sub,.mix,.add,.key,.double,.sub,.mix,.add,.key,.double,.sub,.mix,.add,
+       .key,.double,.sub,.add] := rfl
+-  simp only [rounds,Std.Range.forIn_eq_forIn_range',hr,hp,List.foldl_cons,List.foldl_nil,step,
+-    List.forIn_cons,List.forIn_nil,Id.run,Id.pure_eq,Id.bind_eq,bne,Nat.reduceBEq,Bool.not_true,
+-    Bool.not_false,ite_true,ite_false,Bool.false_eq_true,reduceCtorEq]
++  simp only [rounds,Std.Legacy.Range.forIn_eq_forIn_range',hr,hp,List.foldl_cons,List.foldl_nil,step,
++    List.forIn_cons,List.forIn_nil,Id.run,pure_id,bind_id,bne,Nat.reduceBEq,Bool.not_true,
++    Bool.not_false,ite_true,ite_false,Bool.false_eq_true]
+ 
+ theorem plan_binding (k b : Vector UInt8 16) : crypt k b = aes128 k b := by
+   unfold crypt
+diff --git a/linked-noise-c/bind.py b/linked-noise-c/bind.py
+--- a/linked-noise-c/bind.py
++++ b/linked-noise-c/bind.py
+@@ -125,7 +125,7 @@
+     ((promote x).sshiftRight k).setWidth 16 = x >>> k := by
+   have hm : (promote x).msb = false := by
+     rw [promote, BitVec.msb_setWidth]
+-    simp [BitVec.getLsbD_ge x 31 (by decide)]
++    simp [BitVec.getLsbD_of_ge x 31 (by decide)]
+   rw [BitVec.sshiftRight_eq_of_msb_false hm]
+   apply BitVec.eq_of_getLsbD_eq
+   intro i hi
+@@ -133,7 +133,7 @@
+     BitVec.getLsbD_ushiftRight]
+   by_cases h : k+i < 32
+   · simp [h]
+-  · have z := BitVec.getLsbD_ge x (k+i) (by omega)
++  · have z := BitVec.getLsbD_of_ge x (k+i) (by omega)
+     simp [h,z]
+ 
+ private theorem truncSub (x y : BitVec 16) :
+diff --git a/keccak-lean/Schedule.inc.lean b/keccak-lean/Schedule.inc.lean
+--- a/keccak-lean/Schedule.inc.lean
++++ b/keccak-lean/Schedule.inc.lean
+@@ -7,11 +7,14 @@
+     for x in [:5] do
+       b := b.set! (y + 5*((2*x+3*y)%5)) (f x y)
+   return b
+-theorem range5 : List.range' 0 ([:5] : Std.Range).size 1 = [0,1,2,3,4] := by decide
++private theorem id_pure_eq {α} (a : α) : (pure a : Id α) = a := rfl
++private theorem id_bind_eq {α β} (x : Id α) (f : α → Id β) : (x >>= f) = f x := rfl
++
++theorem range5 : List.range' 0 ([:5] : Std.Legacy.Range).size 1 = [0,1,2,3,4] := by decide
+ theorem rhoPi_eq (f : Nat → Nat → UInt64) : rhoPi f = #[f 0 0, f 1 1, f 2 2, f 3 3, f 4 4, f 3 0, f 4 1, f 0 2, f 1 3, f 2 4, f 1 0, f 2 1, f 3 2, f 4 3, f 0 4, f 4 0, f 0 1, f 1 2, f 2 3, f 3 4, f 2 0, f 3 1, f 4 2, f 0 3, f 1 4] := by
+   apply Array.ext'
+-  simp only [rhoPi, Std.Range.forIn_eq_forIn_range', range5, List.forIn_cons, List.forIn_nil,
+-    Id.run, Id.pure_eq, Id.bind_eq, Array.set!_eq_setIfInBounds,
++  simp only [rhoPi, Std.Legacy.Range.forIn_eq_forIn_range', range5, List.forIn_cons, List.forIn_nil,
++    Id.run, id_pure_eq, id_bind_eq, Array.set!_eq_setIfInBounds,
+     Array.toList_setIfInBounds, Array.toList_replicate]
+   simp only [show List.replicate 25 (0 : UInt64) = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0] by decide,
+     Nat.reduceAdd, Nat.reduceMul, Nat.reduceMod, List.set]
+@@ -28,7 +31,7 @@
+     b[lane]! ^^^ ((~~~ b[row+(x+1)%5]!) &&& b[row+(x+2)%5]!)
+   b'.set! 0 (b'[0]! ^^^ rc)
+ theorem stages_eq (a : Array UInt64) (rc : UInt64) : keccakRound a rc = stages a rc := by
+-  simp only [keccakRound, stages, rhoPi, Id.run, Id.pure_eq, Id.bind_eq]
++  simp only [keccakRound, stages, rhoPi, Id.run, id_pure_eq, id_bind_eq]
+ theorem map5 {X} (f : Nat → X) : (Array.range 5).map f = #[f 0, f 1, f 2, f 3, f 4] := by
+   rw [← List.toArray_range, List.map_toArray]
+   rfl
+@@ -43,6 +46,6 @@
+   intro i bound
+   by_cases pos : i < lo
+   · simp [pos]
+-  · have z : x.getLsbD (hi + i) = false := BitVec.getLsbD_ge _ _ (by omega)
+-    simp [pos, bound, z, Nat.add_comm i hi]
++  · have z : x.getLsbD (hi + i) = false := BitVec.getLsbD_of_ge _ _ (by omega)
++    simp [pos, bound, z]
+ 
+diff --git a/shake-lean/Scheduler.inc.lean b/shake-lean/Scheduler.inc.lean
+--- a/shake-lean/Scheduler.inc.lean
++++ b/shake-lean/Scheduler.inc.lean
+@@ -23,9 +23,9 @@
+ def absorbFinal (r : Nat) (msg : Array UInt8) (s : State) : State :=
+   (List.range' 0 r).foldl (fun a j => absorbByte a j (residualByte r msg j)) s
+ 
+-def emitBlock (s : MProd State (Array State)) : MProd State (Array State) :=
++def emitBlock (s : State × Array State) : State × Array State :=
+   let a := keccakF s.1
+-  ⟨a,s.2.push a⟩
++  (a, s.2.push a)
+ 
+ def readOut (r len : Nat) (states : Array State) : Vector UInt8 len :=
+   Vector.ofFn fun i =>
+@@ -40,18 +40,23 @@
+   let full := (List.range' 0 blocks).foldl (fun a i => keccakF (absorb r input a i)) (Array.replicate 25 0)
+   let last := absorbFinal r input full
+   let n := outLen/r + (if outLen%r = 0 then 0 else 1)
+-  let states := (List.replicate n ()).foldl (fun s _ => emitBlock s) ⟨last,#[]⟩
++  let states := (List.replicate n ()).foldl (fun s _ => emitBlock s) (last, #[])
+   readOut r outLen states.2
++
++private theorem list_forIn_yield_eq_foldl {α β : Type} (l : List α) (init : β) (f : α → β → β) :
++    forIn (m := Id) l init (fun a b => pure (.yield (f a b))) = pure (l.foldl (fun b a => f a b) init) := by
++  induction l generalizing init with
++  | nil => simp [List.forIn_nil]
++  | cons a t ih => simp [List.forIn_cons, ih]
+ 
+ private theorem unroll_spec (r : Nat) (msg : Array UInt8) (len : Nat) :
+     shake r msg len =
+       let a := (List.range' 0 ((padded r msg).size/r)).foldl
+         (fun a i => keccakF (absorb r (padded r msg) a i)) (Array.replicate 25 0)
+-      let st := (List.range' 1 ((len+r-1)/r-1)).foldl (fun s _ => emitBlock s) ⟨a,#[a]⟩
++      let st := (List.range' 1 ((len+r-1)/r-1)).foldl (fun s _ => emitBlock s) (a, #[a])
+       readOut r len st.2 := by
+-  simp [shake, absorb, absorbByte, padded, readOut, emitBlock, Std.Range.size,
+-    Std.Range.forIn_eq_forIn_range', List.forIn_yield_eq_foldl]
+-  rfl
++  simp [shake, absorb, absorbByte, padded, readOut, emitBlock, Std.Legacy.Range.size,
++    Std.Legacy.Range.forIn_eq_forIn_range', list_forIn_yield_eq_foldl]
+ 
+ private theorem padded_size (r : Nat) (hr : 0 < r) (msg : Array UInt8) :
+     (padded r msg).size = (msg.size/r+1)*r := by

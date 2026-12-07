@@ -1,0 +1,8 @@
+name = "FactoredFrodo"
+version = "1.0.0"
+defaultTargets = ["FactoredFrodo"]
+
+[[lean_lib]]
+name = "FactoredFrodo"
+roots = ["FactoredFrodo", "AlgebraicFrodoKEM", "IetfFrodoKEM", "AlgebraicIetfRefinement", "CRefIetfRefinement", "Common", "CRef_to_Lean", "Proofs"]
+globs = ["FactoredFrodo", "AlgebraicFrodoKEM", "IetfFrodoKEM", "AlgebraicIetfRefinement", "CRefIetfRefinement", "Common.+", "CRef_to_Lean.+", "Proofs.+"]

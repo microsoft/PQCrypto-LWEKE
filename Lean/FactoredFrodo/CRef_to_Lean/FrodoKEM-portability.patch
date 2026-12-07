@@ -1,0 +1,662 @@
+diff --git a/FrodoKEM/src/frodo_macrify.c b/FrodoKEM/src/frodo_macrify.c
+index 0acc6236b83920c4a61b312318a450491f14a7ce..121433755ced6551e6286ef4416568eb8f41456f 100644
+--- a/FrodoKEM/src/frodo_macrify.c
++++ b/FrodoKEM/src/frodo_macrify.c
+@@ -22,6 +22,14 @@
+ #endif
+ 
+ 
++#if defined(USE_SHAKE128_FOR_A)
++static inline void frodo_store_row_index(uint8_t *prefix, unsigned int row)
++{
++    prefix[0] = (uint8_t)row;
++    prefix[1] = (uint8_t)(row >> 8);
++}
++#endif
++
+ int frodo_mul_add_as_plus_e(uint16_t *out, const uint16_t *s, const uint16_t *e, const uint8_t *seed_A) 
+ { // Generate-and-multiply: generate matrix A (N x N) row-wise, multiply by s on the right.
+   // Inputs: s, e (N x N_BAR)
+@@ -29,9 +37,7 @@ int frodo_mul_add_as_plus_e(uint16_t *out, const uint16_t *s, const uint16_t *e,
+     int i, j, k;
+     ALIGN_HEADER(32) int16_t a_row[4*PARAMS_N] ALIGN_FOOTER(32) = {0};
+ 
+-    for (i = 0; i < (PARAMS_N*PARAMS_NBAR); i += 2) {    
+-        *((uint32_t*)&out[i]) = *((uint32_t*)&e[i]);
+-    }    
++    memcpy(out, e, PARAMS_N*PARAMS_NBAR*sizeof(*out));
+     
+ #if defined(USE_AES128_FOR_A)
+     int16_t a_row_temp[4*PARAMS_N] = {0};                       // Take four lines of A at once       
+@@ -68,35 +74,30 @@ int frodo_mul_add_as_plus_e(uint16_t *out, const uint16_t *s, const uint16_t *e,
+ #elif defined (USE_SHAKE128_FOR_A)       
+ #if !defined(USE_AVX2)
+     uint8_t seed_A_separated[2 + BYTES_SEED_A];
+-    uint16_t* seed_A_origin = (uint16_t*)&seed_A_separated;
+     memcpy(&seed_A_separated[2], seed_A, BYTES_SEED_A);
+     for (i = 0; i < PARAMS_N; i += 4) {
+-        seed_A_origin[0] = UINT16_TO_LE(i + 0);
++        frodo_store_row_index(seed_A_separated, i);
+         shake128((unsigned char*)(a_row + 0*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 1);
++        frodo_store_row_index(seed_A_separated, i + 1);
+         shake128((unsigned char*)(a_row + 1*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 2);
++        frodo_store_row_index(seed_A_separated, i + 2);
+         shake128((unsigned char*)(a_row + 2*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 3);
++        frodo_store_row_index(seed_A_separated, i + 3);
+         shake128((unsigned char*)(a_row + 3*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+ #else
+     uint8_t seed_A_separated_0[2 + BYTES_SEED_A];
+     uint8_t seed_A_separated_1[2 + BYTES_SEED_A];
+     uint8_t seed_A_separated_2[2 + BYTES_SEED_A];
+     uint8_t seed_A_separated_3[2 + BYTES_SEED_A];
+-    uint16_t* seed_A_origin_0 = (uint16_t*)&seed_A_separated_0;
+-    uint16_t* seed_A_origin_1 = (uint16_t*)&seed_A_separated_1;
+-    uint16_t* seed_A_origin_2 = (uint16_t*)&seed_A_separated_2;
+-    uint16_t* seed_A_origin_3 = (uint16_t*)&seed_A_separated_3;
+     memcpy(&seed_A_separated_0[2], seed_A, BYTES_SEED_A);
+     memcpy(&seed_A_separated_1[2], seed_A, BYTES_SEED_A);
+     memcpy(&seed_A_separated_2[2], seed_A, BYTES_SEED_A);
+     memcpy(&seed_A_separated_3[2], seed_A, BYTES_SEED_A);
+     for (i = 0; i < PARAMS_N; i += 4) {
+-        seed_A_origin_0[0] = UINT16_TO_LE(i + 0);
+-        seed_A_origin_1[0] = UINT16_TO_LE(i + 1);
+-        seed_A_origin_2[0] = UINT16_TO_LE(i + 2);
+-        seed_A_origin_3[0] = UINT16_TO_LE(i + 3);
++        frodo_store_row_index(seed_A_separated_0, i);
++        frodo_store_row_index(seed_A_separated_1, i + 1);
++        frodo_store_row_index(seed_A_separated_2, i + 2);
++        frodo_store_row_index(seed_A_separated_3, i + 3);
+         shake128_4x((unsigned char*)(a_row), (unsigned char*)(a_row + PARAMS_N), (unsigned char*)(a_row + 2*PARAMS_N), (unsigned char*)(a_row + 3*PARAMS_N), 
+                     (unsigned long long)(2*PARAMS_N), seed_A_separated_0, seed_A_separated_1, seed_A_separated_2, seed_A_separated_3, 2 + BYTES_SEED_A);
+ #endif
+@@ -178,36 +179,31 @@ int frodo_mul_add_sa_plus_e(uint16_t *out, const uint16_t *s, uint16_t *e, const
+ #elif defined (USE_SHAKE128_FOR_A)  // SHAKE128
+ #if !defined(USE_AVX2)
+     uint8_t seed_A_separated[2 + BYTES_SEED_A];
+-    uint16_t* seed_A_origin = (uint16_t*)&seed_A_separated;
+     memcpy(&seed_A_separated[2], seed_A, BYTES_SEED_A);
+ 
+     // Start matrix multiplication
+     for (i = 0; i < PARAMS_N; i+=8) {
+-        seed_A_origin[0] = UINT16_TO_LE(i + 0);
++        frodo_store_row_index(seed_A_separated, i);
+         shake128((unsigned char*)(A + 0*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 1);
++        frodo_store_row_index(seed_A_separated, i + 1);
+         shake128((unsigned char*)(A + 1*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 2);
++        frodo_store_row_index(seed_A_separated, i + 2);
+         shake128((unsigned char*)(A + 2*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 3);
++        frodo_store_row_index(seed_A_separated, i + 3);
+         shake128((unsigned char*)(A + 3*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 4);
++        frodo_store_row_index(seed_A_separated, i + 4);
+         shake128((unsigned char*)(A + 4*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 5);
++        frodo_store_row_index(seed_A_separated, i + 5);
+         shake128((unsigned char*)(A + 5*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 6);
++        frodo_store_row_index(seed_A_separated, i + 6);
+         shake128((unsigned char*)(A + 6*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 7);
++        frodo_store_row_index(seed_A_separated, i + 7);
+         shake128((unsigned char*)(A + 7*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A); 
+ #else  // Using vector intrinsics
+     uint8_t seed_A_separated_0[2 + BYTES_SEED_A];
+     uint8_t seed_A_separated_1[2 + BYTES_SEED_A];
+     uint8_t seed_A_separated_2[2 + BYTES_SEED_A];
+     uint8_t seed_A_separated_3[2 + BYTES_SEED_A];
+-    uint16_t *seed_A_origin_0 = (uint16_t*)&seed_A_separated_0;
+-    uint16_t *seed_A_origin_1 = (uint16_t*)&seed_A_separated_1;
+-    uint16_t *seed_A_origin_2 = (uint16_t*)&seed_A_separated_2;
+-    uint16_t *seed_A_origin_3 = (uint16_t*)&seed_A_separated_3;
+     memcpy(&seed_A_separated_0[2], seed_A, BYTES_SEED_A);
+     memcpy(&seed_A_separated_1[2], seed_A, BYTES_SEED_A);
+     memcpy(&seed_A_separated_2[2], seed_A, BYTES_SEED_A);
+@@ -217,17 +213,17 @@ int frodo_mul_add_sa_plus_e(uint16_t *out, const uint16_t *s, uint16_t *e, const
+     for (i = 0; i < PARAMS_N; i+=8) {
+         // Generate hash output
+         // First 4 rows
+-        seed_A_origin_0[0] = UINT16_TO_LE(i + 0);
+-        seed_A_origin_1[0] = UINT16_TO_LE(i + 1);
+-        seed_A_origin_2[0] = UINT16_TO_LE(i + 2);
+-        seed_A_origin_3[0] = UINT16_TO_LE(i + 3);
++        frodo_store_row_index(seed_A_separated_0, i);
++        frodo_store_row_index(seed_A_separated_1, i + 1);
++        frodo_store_row_index(seed_A_separated_2, i + 2);
++        frodo_store_row_index(seed_A_separated_3, i + 3);
+         shake128_4x((unsigned char*)(A + 0*PARAMS_N), (unsigned char*)(A + 1*PARAMS_N), (unsigned char*)(A + 2*PARAMS_N), (unsigned char*)(A + 3*PARAMS_N),
+                     (unsigned long long)(2*PARAMS_N), seed_A_separated_0, seed_A_separated_1, seed_A_separated_2, seed_A_separated_3, 2 + BYTES_SEED_A);
+         // Second 4 rows
+-        seed_A_origin_0[0] = UINT16_TO_LE(i + 4);
+-        seed_A_origin_1[0] = UINT16_TO_LE(i + 5);
+-        seed_A_origin_2[0] = UINT16_TO_LE(i + 6);
+-        seed_A_origin_3[0] = UINT16_TO_LE(i + 7);
++        frodo_store_row_index(seed_A_separated_0, i + 4);
++        frodo_store_row_index(seed_A_separated_1, i + 5);
++        frodo_store_row_index(seed_A_separated_2, i + 6);
++        frodo_store_row_index(seed_A_separated_3, i + 7);
+         shake128_4x((unsigned char*)(A + 4*PARAMS_N), (unsigned char*)(A + 5*PARAMS_N), (unsigned char*)(A + 6*PARAMS_N), (unsigned char*)(A + 7*PARAMS_N),
+                     (unsigned long long)(2*PARAMS_N), seed_A_separated_0, seed_A_separated_1, seed_A_separated_2, seed_A_separated_3, 2 + BYTES_SEED_A);
+ #endif
+@@ -334,7 +330,7 @@ void frodo_sub(uint16_t *out, const uint16_t *a, const uint16_t *b)
+ }
+ 
+ 
+-void frodo_key_encode(uint16_t *out, const uint16_t *in) 
++void frodo_key_encode(uint16_t *out, const uint8_t *in) 
+ { // Encoding
+     unsigned int i, j, npieces_word = 8;
+     unsigned int nwords = (PARAMS_NBAR*PARAMS_NBAR)/8;
+@@ -344,7 +340,7 @@ void frodo_key_encode(uint16_t *out, const uint16_t *in)
+     for (i = 0; i < nwords; i++) {
+         temp = 0;
+         for(j = 0; j < PARAMS_EXTRACTED_BITS; j++) 
+-            temp |= ((uint64_t)((uint8_t*)in)[i*PARAMS_EXTRACTED_BITS + j]) << (8*j);
++            temp |= ((uint64_t)in[i*PARAMS_EXTRACTED_BITS + j]) << (8*j);
+         for (j = 0; j < npieces_word; j++) { 
+             *pos = (uint16_t)((temp & mask) << (PARAMS_LOGQ - PARAMS_EXTRACTED_BITS));  
+             temp >>= PARAMS_EXTRACTED_BITS;
+@@ -354,12 +350,11 @@ void frodo_key_encode(uint16_t *out, const uint16_t *in)
+ }
+ 
+ 
+-void frodo_key_decode(uint16_t *out, const uint16_t *in)
++void frodo_key_decode(uint8_t *out, const uint16_t *in)
+ { // Decoding
+     unsigned int i, j, index = 0, npieces_word = 8;
+     unsigned int nwords = (PARAMS_NBAR * PARAMS_NBAR) / 8;
+     uint16_t temp, maskex=((uint16_t)1 << PARAMS_EXTRACTED_BITS) -1, maskq =((uint16_t)1 << PARAMS_LOGQ) -1;
+-    uint8_t  *pos = (uint8_t*)out;
+     uint64_t templong;
+ 
+     for (i = 0; i < nwords; i++) {
+@@ -370,6 +365,6 @@ void frodo_key_decode(uint16_t *out, const uint16_t *in)
+             index++;
+         }
+ 	for(j = 0; j < PARAMS_EXTRACTED_BITS; j++) 
+-	    pos[i*PARAMS_EXTRACTED_BITS + j] = (templong >> (8*j)) & 0xFF;
++	    out[i*PARAMS_EXTRACTED_BITS + j] = (templong >> (8*j)) & 0xFF;
+     }
+ }
+diff --git a/FrodoKEM/src/frodo_macrify.h b/FrodoKEM/src/frodo_macrify.h
+index 45aac4dd8f3d74d6540d634c820547f62002be60..19c1ae9426d6625e97936e7e8da1dd6d160cd292 100644
+--- a/FrodoKEM/src/frodo_macrify.h
++++ b/FrodoKEM/src/frodo_macrify.h
+@@ -26,7 +26,7 @@ void frodo_mul_bs(uint16_t *out, const uint16_t *b, const uint16_t *s);
+ 
+ void frodo_add(uint16_t *out, const uint16_t *a, const uint16_t *b);
+ void frodo_sub(uint16_t *out, const uint16_t *a, const uint16_t *b);
+-void frodo_key_encode(uint16_t *out, const uint16_t *in);
+-void frodo_key_decode(uint16_t *out, const uint16_t *in);
++void frodo_key_encode(uint16_t *out, const uint8_t *in);
++void frodo_key_decode(uint8_t *out, const uint16_t *in);
+ 
+ #endif
+diff --git a/FrodoKEM/src/frodo_macrify_reference.c b/FrodoKEM/src/frodo_macrify_reference.c
+index 37aada786c03ad11dc29276a8ca147a002dd6f47..1d448e3693a59451888dbca996f50acd035ebb0e 100644
+--- a/FrodoKEM/src/frodo_macrify_reference.c
++++ b/FrodoKEM/src/frodo_macrify_reference.c
+@@ -44,10 +44,10 @@ int frodo_mul_add_as_plus_e(uint16_t *out, const uint16_t *s, const uint16_t *e,
+ #endif
+ #elif defined(USE_SHAKE128_FOR_A)  // Matrix A generation using SHAKE128, done per 16*N-bit row   
+     uint8_t seed_A_separated[2 + BYTES_SEED_A];
+-    uint16_t* seed_A_origin = (uint16_t*)&seed_A_separated;
+     memcpy(&seed_A_separated[2], seed_A, BYTES_SEED_A);
+     for (i = 0; i < PARAMS_N; i++) {
+-        seed_A_origin[0] = UINT16_TO_LE((uint16_t) i);
++        seed_A_separated[0] = (uint8_t)i;
++        seed_A_separated[1] = (uint8_t)(i >> 8);
+         shake128((unsigned char*)(A + i*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+     }
+ #endif    
+@@ -102,10 +102,10 @@ int frodo_mul_add_sa_plus_e(uint16_t *out, const uint16_t *s, uint16_t *e, const
+ #endif
+ #elif defined (USE_SHAKE128_FOR_A)  // Matrix A generation using SHAKE128, done per 16*N-bit row
+     uint8_t seed_A_separated[2 + BYTES_SEED_A];
+-    uint16_t* seed_A_origin = (uint16_t*)&seed_A_separated;
+     memcpy(&seed_A_separated[2], seed_A, BYTES_SEED_A);
+     for (i = 0; i < PARAMS_N; i++) {
+-        seed_A_origin[0] = UINT16_TO_LE((uint16_t) i);
++        seed_A_separated[0] = (uint8_t)i;
++        seed_A_separated[1] = (uint8_t)(i >> 8);
+         shake128((unsigned char*)(A + i*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+     }
+ #endif
+@@ -189,7 +189,7 @@ void frodo_sub(uint16_t *out, const uint16_t *a, const uint16_t *b)
+ }
+ 
+ 
+-void frodo_key_encode(uint16_t *out, const uint16_t *in) 
++void frodo_key_encode(uint16_t *out, const uint8_t *in) 
+ { // Encoding
+     unsigned int i, j, npieces_word = 8;
+     unsigned int nwords = (PARAMS_NBAR*PARAMS_NBAR)/8;
+@@ -199,7 +199,7 @@ void frodo_key_encode(uint16_t *out, const uint16_t *in)
+     for (i = 0; i < nwords; i++) {
+         temp = 0;
+         for(j = 0; j < PARAMS_EXTRACTED_BITS; j++) 
+-            temp |= ((uint64_t)((uint8_t*)in)[i*PARAMS_EXTRACTED_BITS + j]) << (8*j);
++            temp |= ((uint64_t)in[i*PARAMS_EXTRACTED_BITS + j]) << (8*j);
+         for (j = 0; j < npieces_word; j++) { 
+             *pos = (uint16_t)((temp & mask) << (PARAMS_LOGQ - PARAMS_EXTRACTED_BITS));  
+             temp >>= PARAMS_EXTRACTED_BITS;
+@@ -209,12 +209,11 @@ void frodo_key_encode(uint16_t *out, const uint16_t *in)
+ }
+ 
+ 
+-void frodo_key_decode(uint16_t *out, const uint16_t *in)
++void frodo_key_decode(uint8_t *out, const uint16_t *in)
+ { // Decoding
+     unsigned int i, j, index = 0, npieces_word = 8;
+     unsigned int nwords = (PARAMS_NBAR * PARAMS_NBAR) / 8;
+     uint16_t temp, maskex=((uint16_t)1 << PARAMS_EXTRACTED_BITS) -1, maskq =((uint16_t)1 << PARAMS_LOGQ) -1;
+-    uint8_t  *pos = (uint8_t*)out;
+     uint64_t templong;
+ 
+     for (i = 0; i < nwords; i++) {
+@@ -225,6 +224,6 @@ void frodo_key_decode(uint16_t *out, const uint16_t *in)
+             index++;
+         }
+ 	for(j = 0; j < PARAMS_EXTRACTED_BITS; j++) 
+-	    pos[i*PARAMS_EXTRACTED_BITS + j] = (templong >> (8*j)) & 0xFF;
++	    out[i*PARAMS_EXTRACTED_BITS + j] = (templong >> (8*j)) & 0xFF;
+     }
+ }
+diff --git a/FrodoKEM/src/kem.c b/FrodoKEM/src/kem.c
+index c3152a9ad82f875d2feeb455a28ce9bf0bf9ed25..2deeba5d2e57e594f0bc96f15fc4549d2e84d20e 100644
+--- a/FrodoKEM/src/kem.c
++++ b/FrodoKEM/src/kem.c
+@@ -133,7 +133,7 @@ int crypto_kem_enc(unsigned char *ct, unsigned char *ss, const unsigned char *pk
+     frodo_mul_add_sb_plus_e(V, B, Sp, Epp);
+ 
+     // Encode mu, and compute C = V + enc(mu) (mod q)
+-    frodo_key_encode(C, (uint16_t*)mu);
++    frodo_key_encode(C, mu);
+     frodo_add(C, V, C);
+     frodo_pack(ct_c2, (PARAMS_LOGQ*PARAMS_NBAR*PARAMS_NBAR)/8, C, PARAMS_NBAR*PARAMS_NBAR, PARAMS_LOGQ);
+ 
+@@ -179,7 +179,7 @@ int crypto_kem_dec(unsigned char *ss, const unsigned char *ct, const unsigned ch
+     const uint8_t *salt = &ct[CRYPTO_CIPHERTEXTBYTES - BYTES_SALT];
+     const uint8_t *sk_s = &sk[0];
+     const uint8_t *sk_pk = &sk[CRYPTO_BYTES];
+-    const uint16_t *sk_S = (uint16_t *) &sk[CRYPTO_BYTES + CRYPTO_PUBLICKEYBYTES];
++    const uint8_t *sk_S = &sk[CRYPTO_BYTES + CRYPTO_PUBLICKEYBYTES];
+     uint16_t S[PARAMS_N * PARAMS_NBAR];                                // contains secret data
+     const uint8_t *sk_pkh = &sk[CRYPTO_BYTES + CRYPTO_PUBLICKEYBYTES + 2*PARAMS_N*PARAMS_NBAR];
+     const uint8_t *pk_seedA = &sk_pk[0];
+@@ -202,7 +202,7 @@ int crypto_kem_dec(unsigned char *ss, const unsigned char *ct, const unsigned ch
+ #endif
+ 
+     for (size_t i = 0; i < PARAMS_N * PARAMS_NBAR; i++) {
+-        S[i] = LE_TO_UINT16(sk_S[i]);
++        S[i] = (uint16_t)(sk_S[2*i] | ((uint32_t)sk_S[2*i + 1] << 8));
+     }
+ 
+     // Compute W = C - Bp*S (mod q), and decode the randomness mu
+@@ -210,7 +210,7 @@ int crypto_kem_dec(unsigned char *ss, const unsigned char *ct, const unsigned ch
+     frodo_unpack(C, PARAMS_NBAR*PARAMS_NBAR, ct_c2, (PARAMS_LOGQ*PARAMS_NBAR*PARAMS_NBAR)/8, PARAMS_LOGQ);
+     frodo_mul_bs(W, Bp, S);
+     frodo_sub(W, C, W);
+-    frodo_key_decode((uint16_t*)muprime, W);
++    frodo_key_decode(muprime, W);
+ 
+     // Generate (seedSE' || k') = G_2(pkh || mu' || salt)
+     memcpy(pkh, sk_pkh, BYTES_PKHASH);
+@@ -234,7 +234,7 @@ int crypto_kem_dec(unsigned char *ss, const unsigned char *ct, const unsigned ch
+     frodo_mul_add_sb_plus_e(W, B, Sp, Epp);
+ 
+     // Encode mu, and compute CC = W + enc(mu') (mod q)
+-    frodo_key_encode(CC, (uint16_t*)muprime);
++    frodo_key_encode(CC, muprime);
+     frodo_add(CC, W, CC);
+ 
+     // Prepare input to F
+diff --git a/common/aes/aes_c.c b/common/aes/aes_c.c
+index 5cbe5a1234be29cb01c1c3112fb3b4b8d5ec0038..102855b6aba9550d2b7cca2df6a77f0e905aeed5 100644
+--- a/common/aes/aes_c.c
++++ b/common/aes/aes_c.c
+@@ -315,7 +315,9 @@ static void Cipher(const uint8_t* RoundKey, uint32_t Nr)
+ 
+ static inline void aes128_enc(const uint8_t* input, const uint8_t* schedule, uint8_t* output)
+ {
+-  memcpy(output, input, 16);
++  if (output != input) {
++    memcpy(output, input, 16);
++  }
+   state = (state_t*)output;
+ 
+   // The next function call encrypts the PlainText with the Key using AES algorithm.
+@@ -326,7 +328,9 @@ static inline void aes128_enc(const uint8_t* input, const uint8_t* schedule, uin
+ static inline void aes256_enc(const uint8_t* input, const uint8_t* schedule, uint8_t* output)
+ {
+   // Copy input to output, and work in-memory on output
+-  memcpy(output, input, 16);
++  if (output != input) {
++    memcpy(output, input, 16);
++  }
+   state = (state_t*)output;
+ 
+   // The next function call encrypts the PlainText with the Key using AES algorithm.
+diff --git a/eFrodoKEM/src/ekem.c b/eFrodoKEM/src/ekem.c
+index 57761eb6d23d048d68ec36b52444b5424e13aa33..349d91be8890ad95bac5aa514abfc2f7362af292 100644
+--- a/eFrodoKEM/src/ekem.c
++++ b/eFrodoKEM/src/ekem.c
+@@ -132,7 +132,7 @@ static int kem_enc(unsigned char *ct, unsigned char *ss, const unsigned char *pk
+     frodo_mul_add_sb_plus_e(V, B, Sp, Epp);
+ 
+     // Encode mu, and compute C = V + enc(mu) (mod q)
+-    frodo_key_encode(C, (uint16_t*)mu);
++    frodo_key_encode(C, mu);
+     frodo_add(C, V, C);
+     frodo_pack(ct_c2, (PARAMS_LOGQ*PARAMS_NBAR*PARAMS_NBAR)/8, C, PARAMS_NBAR*PARAMS_NBAR, PARAMS_LOGQ);
+ 
+@@ -192,7 +192,7 @@ int crypto_kem_dec(unsigned char *ss, const unsigned char *ct, const unsigned ch
+     const uint8_t *ct_c2 = &ct[(PARAMS_LOGQ*PARAMS_N*PARAMS_NBAR)/8];
+     const uint8_t *sk_s = &sk[0];
+     const uint8_t *sk_pk = &sk[CRYPTO_BYTES];
+-    const uint16_t *sk_S = (uint16_t *) &sk[CRYPTO_BYTES + CRYPTO_PUBLICKEYBYTES];
++    const uint8_t *sk_S = &sk[CRYPTO_BYTES + CRYPTO_PUBLICKEYBYTES];
+     uint16_t S[PARAMS_N * PARAMS_NBAR];                      // contains secret data
+     const uint8_t *sk_pkh = &sk[CRYPTO_BYTES + CRYPTO_PUBLICKEYBYTES + 2*PARAMS_N*PARAMS_NBAR];
+     const uint8_t *pk_seedA = &sk_pk[0];
+@@ -214,7 +214,7 @@ int crypto_kem_dec(unsigned char *ss, const unsigned char *ct, const unsigned ch
+ #endif
+ 
+     for (size_t i = 0; i < PARAMS_N * PARAMS_NBAR; i++) {
+-        S[i] = LE_TO_UINT16(sk_S[i]);
++        S[i] = (uint16_t)(sk_S[2*i] | ((uint32_t)sk_S[2*i + 1] << 8));
+     }
+ 
+     // Compute W = C - Bp*S (mod q), and decode the randomness mu
+@@ -222,7 +222,7 @@ int crypto_kem_dec(unsigned char *ss, const unsigned char *ct, const unsigned ch
+     frodo_unpack(C, PARAMS_NBAR*PARAMS_NBAR, ct_c2, (PARAMS_LOGQ*PARAMS_NBAR*PARAMS_NBAR)/8, PARAMS_LOGQ);
+     frodo_mul_bs(W, Bp, S);
+     frodo_sub(W, C, W);
+-    frodo_key_decode((uint16_t*)muprime, W);
++    frodo_key_decode(muprime, W);
+ 
+     // Generate (seedSE' || k') = G_2(pkh || mu')
+     memcpy(pkh, sk_pkh, BYTES_PKHASH);
+@@ -245,7 +245,7 @@ int crypto_kem_dec(unsigned char *ss, const unsigned char *ct, const unsigned ch
+     frodo_mul_add_sb_plus_e(W, B, Sp, Epp);
+ 
+     // Encode mu, and compute CC = W + enc(mu') (mod q)
+-    frodo_key_encode(CC, (uint16_t*)muprime);
++    frodo_key_encode(CC, muprime);
+     frodo_add(CC, W, CC);
+ 
+     // Prepare input to F
+diff --git a/eFrodoKEM/src/frodo_macrify.c b/eFrodoKEM/src/frodo_macrify.c
+index 0acc6236b83920c4a61b312318a450491f14a7ce..121433755ced6551e6286ef4416568eb8f41456f 100644
+--- a/eFrodoKEM/src/frodo_macrify.c
++++ b/eFrodoKEM/src/frodo_macrify.c
+@@ -22,6 +22,14 @@
+ #endif
+ 
+ 
++#if defined(USE_SHAKE128_FOR_A)
++static inline void frodo_store_row_index(uint8_t *prefix, unsigned int row)
++{
++    prefix[0] = (uint8_t)row;
++    prefix[1] = (uint8_t)(row >> 8);
++}
++#endif
++
+ int frodo_mul_add_as_plus_e(uint16_t *out, const uint16_t *s, const uint16_t *e, const uint8_t *seed_A) 
+ { // Generate-and-multiply: generate matrix A (N x N) row-wise, multiply by s on the right.
+   // Inputs: s, e (N x N_BAR)
+@@ -29,9 +37,7 @@ int frodo_mul_add_as_plus_e(uint16_t *out, const uint16_t *s, const uint16_t *e,
+     int i, j, k;
+     ALIGN_HEADER(32) int16_t a_row[4*PARAMS_N] ALIGN_FOOTER(32) = {0};
+ 
+-    for (i = 0; i < (PARAMS_N*PARAMS_NBAR); i += 2) {    
+-        *((uint32_t*)&out[i]) = *((uint32_t*)&e[i]);
+-    }    
++    memcpy(out, e, PARAMS_N*PARAMS_NBAR*sizeof(*out));
+     
+ #if defined(USE_AES128_FOR_A)
+     int16_t a_row_temp[4*PARAMS_N] = {0};                       // Take four lines of A at once       
+@@ -68,35 +74,30 @@ int frodo_mul_add_as_plus_e(uint16_t *out, const uint16_t *s, const uint16_t *e,
+ #elif defined (USE_SHAKE128_FOR_A)       
+ #if !defined(USE_AVX2)
+     uint8_t seed_A_separated[2 + BYTES_SEED_A];
+-    uint16_t* seed_A_origin = (uint16_t*)&seed_A_separated;
+     memcpy(&seed_A_separated[2], seed_A, BYTES_SEED_A);
+     for (i = 0; i < PARAMS_N; i += 4) {
+-        seed_A_origin[0] = UINT16_TO_LE(i + 0);
++        frodo_store_row_index(seed_A_separated, i);
+         shake128((unsigned char*)(a_row + 0*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 1);
++        frodo_store_row_index(seed_A_separated, i + 1);
+         shake128((unsigned char*)(a_row + 1*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 2);
++        frodo_store_row_index(seed_A_separated, i + 2);
+         shake128((unsigned char*)(a_row + 2*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 3);
++        frodo_store_row_index(seed_A_separated, i + 3);
+         shake128((unsigned char*)(a_row + 3*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+ #else
+     uint8_t seed_A_separated_0[2 + BYTES_SEED_A];
+     uint8_t seed_A_separated_1[2 + BYTES_SEED_A];
+     uint8_t seed_A_separated_2[2 + BYTES_SEED_A];
+     uint8_t seed_A_separated_3[2 + BYTES_SEED_A];
+-    uint16_t* seed_A_origin_0 = (uint16_t*)&seed_A_separated_0;
+-    uint16_t* seed_A_origin_1 = (uint16_t*)&seed_A_separated_1;
+-    uint16_t* seed_A_origin_2 = (uint16_t*)&seed_A_separated_2;
+-    uint16_t* seed_A_origin_3 = (uint16_t*)&seed_A_separated_3;
+     memcpy(&seed_A_separated_0[2], seed_A, BYTES_SEED_A);
+     memcpy(&seed_A_separated_1[2], seed_A, BYTES_SEED_A);
+     memcpy(&seed_A_separated_2[2], seed_A, BYTES_SEED_A);
+     memcpy(&seed_A_separated_3[2], seed_A, BYTES_SEED_A);
+     for (i = 0; i < PARAMS_N; i += 4) {
+-        seed_A_origin_0[0] = UINT16_TO_LE(i + 0);
+-        seed_A_origin_1[0] = UINT16_TO_LE(i + 1);
+-        seed_A_origin_2[0] = UINT16_TO_LE(i + 2);
+-        seed_A_origin_3[0] = UINT16_TO_LE(i + 3);
++        frodo_store_row_index(seed_A_separated_0, i);
++        frodo_store_row_index(seed_A_separated_1, i + 1);
++        frodo_store_row_index(seed_A_separated_2, i + 2);
++        frodo_store_row_index(seed_A_separated_3, i + 3);
+         shake128_4x((unsigned char*)(a_row), (unsigned char*)(a_row + PARAMS_N), (unsigned char*)(a_row + 2*PARAMS_N), (unsigned char*)(a_row + 3*PARAMS_N), 
+                     (unsigned long long)(2*PARAMS_N), seed_A_separated_0, seed_A_separated_1, seed_A_separated_2, seed_A_separated_3, 2 + BYTES_SEED_A);
+ #endif
+@@ -178,36 +179,31 @@ int frodo_mul_add_sa_plus_e(uint16_t *out, const uint16_t *s, uint16_t *e, const
+ #elif defined (USE_SHAKE128_FOR_A)  // SHAKE128
+ #if !defined(USE_AVX2)
+     uint8_t seed_A_separated[2 + BYTES_SEED_A];
+-    uint16_t* seed_A_origin = (uint16_t*)&seed_A_separated;
+     memcpy(&seed_A_separated[2], seed_A, BYTES_SEED_A);
+ 
+     // Start matrix multiplication
+     for (i = 0; i < PARAMS_N; i+=8) {
+-        seed_A_origin[0] = UINT16_TO_LE(i + 0);
++        frodo_store_row_index(seed_A_separated, i);
+         shake128((unsigned char*)(A + 0*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 1);
++        frodo_store_row_index(seed_A_separated, i + 1);
+         shake128((unsigned char*)(A + 1*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 2);
++        frodo_store_row_index(seed_A_separated, i + 2);
+         shake128((unsigned char*)(A + 2*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 3);
++        frodo_store_row_index(seed_A_separated, i + 3);
+         shake128((unsigned char*)(A + 3*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 4);
++        frodo_store_row_index(seed_A_separated, i + 4);
+         shake128((unsigned char*)(A + 4*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 5);
++        frodo_store_row_index(seed_A_separated, i + 5);
+         shake128((unsigned char*)(A + 5*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 6);
++        frodo_store_row_index(seed_A_separated, i + 6);
+         shake128((unsigned char*)(A + 6*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+-        seed_A_origin[0] = UINT16_TO_LE(i + 7);
++        frodo_store_row_index(seed_A_separated, i + 7);
+         shake128((unsigned char*)(A + 7*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A); 
+ #else  // Using vector intrinsics
+     uint8_t seed_A_separated_0[2 + BYTES_SEED_A];
+     uint8_t seed_A_separated_1[2 + BYTES_SEED_A];
+     uint8_t seed_A_separated_2[2 + BYTES_SEED_A];
+     uint8_t seed_A_separated_3[2 + BYTES_SEED_A];
+-    uint16_t *seed_A_origin_0 = (uint16_t*)&seed_A_separated_0;
+-    uint16_t *seed_A_origin_1 = (uint16_t*)&seed_A_separated_1;
+-    uint16_t *seed_A_origin_2 = (uint16_t*)&seed_A_separated_2;
+-    uint16_t *seed_A_origin_3 = (uint16_t*)&seed_A_separated_3;
+     memcpy(&seed_A_separated_0[2], seed_A, BYTES_SEED_A);
+     memcpy(&seed_A_separated_1[2], seed_A, BYTES_SEED_A);
+     memcpy(&seed_A_separated_2[2], seed_A, BYTES_SEED_A);
+@@ -217,17 +213,17 @@ int frodo_mul_add_sa_plus_e(uint16_t *out, const uint16_t *s, uint16_t *e, const
+     for (i = 0; i < PARAMS_N; i+=8) {
+         // Generate hash output
+         // First 4 rows
+-        seed_A_origin_0[0] = UINT16_TO_LE(i + 0);
+-        seed_A_origin_1[0] = UINT16_TO_LE(i + 1);
+-        seed_A_origin_2[0] = UINT16_TO_LE(i + 2);
+-        seed_A_origin_3[0] = UINT16_TO_LE(i + 3);
++        frodo_store_row_index(seed_A_separated_0, i);
++        frodo_store_row_index(seed_A_separated_1, i + 1);
++        frodo_store_row_index(seed_A_separated_2, i + 2);
++        frodo_store_row_index(seed_A_separated_3, i + 3);
+         shake128_4x((unsigned char*)(A + 0*PARAMS_N), (unsigned char*)(A + 1*PARAMS_N), (unsigned char*)(A + 2*PARAMS_N), (unsigned char*)(A + 3*PARAMS_N),
+                     (unsigned long long)(2*PARAMS_N), seed_A_separated_0, seed_A_separated_1, seed_A_separated_2, seed_A_separated_3, 2 + BYTES_SEED_A);
+         // Second 4 rows
+-        seed_A_origin_0[0] = UINT16_TO_LE(i + 4);
+-        seed_A_origin_1[0] = UINT16_TO_LE(i + 5);
+-        seed_A_origin_2[0] = UINT16_TO_LE(i + 6);
+-        seed_A_origin_3[0] = UINT16_TO_LE(i + 7);
++        frodo_store_row_index(seed_A_separated_0, i + 4);
++        frodo_store_row_index(seed_A_separated_1, i + 5);
++        frodo_store_row_index(seed_A_separated_2, i + 6);
++        frodo_store_row_index(seed_A_separated_3, i + 7);
+         shake128_4x((unsigned char*)(A + 4*PARAMS_N), (unsigned char*)(A + 5*PARAMS_N), (unsigned char*)(A + 6*PARAMS_N), (unsigned char*)(A + 7*PARAMS_N),
+                     (unsigned long long)(2*PARAMS_N), seed_A_separated_0, seed_A_separated_1, seed_A_separated_2, seed_A_separated_3, 2 + BYTES_SEED_A);
+ #endif
+@@ -334,7 +330,7 @@ void frodo_sub(uint16_t *out, const uint16_t *a, const uint16_t *b)
+ }
+ 
+ 
+-void frodo_key_encode(uint16_t *out, const uint16_t *in) 
++void frodo_key_encode(uint16_t *out, const uint8_t *in) 
+ { // Encoding
+     unsigned int i, j, npieces_word = 8;
+     unsigned int nwords = (PARAMS_NBAR*PARAMS_NBAR)/8;
+@@ -344,7 +340,7 @@ void frodo_key_encode(uint16_t *out, const uint16_t *in)
+     for (i = 0; i < nwords; i++) {
+         temp = 0;
+         for(j = 0; j < PARAMS_EXTRACTED_BITS; j++) 
+-            temp |= ((uint64_t)((uint8_t*)in)[i*PARAMS_EXTRACTED_BITS + j]) << (8*j);
++            temp |= ((uint64_t)in[i*PARAMS_EXTRACTED_BITS + j]) << (8*j);
+         for (j = 0; j < npieces_word; j++) { 
+             *pos = (uint16_t)((temp & mask) << (PARAMS_LOGQ - PARAMS_EXTRACTED_BITS));  
+             temp >>= PARAMS_EXTRACTED_BITS;
+@@ -354,12 +350,11 @@ void frodo_key_encode(uint16_t *out, const uint16_t *in)
+ }
+ 
+ 
+-void frodo_key_decode(uint16_t *out, const uint16_t *in)
++void frodo_key_decode(uint8_t *out, const uint16_t *in)
+ { // Decoding
+     unsigned int i, j, index = 0, npieces_word = 8;
+     unsigned int nwords = (PARAMS_NBAR * PARAMS_NBAR) / 8;
+     uint16_t temp, maskex=((uint16_t)1 << PARAMS_EXTRACTED_BITS) -1, maskq =((uint16_t)1 << PARAMS_LOGQ) -1;
+-    uint8_t  *pos = (uint8_t*)out;
+     uint64_t templong;
+ 
+     for (i = 0; i < nwords; i++) {
+@@ -370,6 +365,6 @@ void frodo_key_decode(uint16_t *out, const uint16_t *in)
+             index++;
+         }
+ 	for(j = 0; j < PARAMS_EXTRACTED_BITS; j++) 
+-	    pos[i*PARAMS_EXTRACTED_BITS + j] = (templong >> (8*j)) & 0xFF;
++	    out[i*PARAMS_EXTRACTED_BITS + j] = (templong >> (8*j)) & 0xFF;
+     }
+ }
+diff --git a/eFrodoKEM/src/frodo_macrify.h b/eFrodoKEM/src/frodo_macrify.h
+index 45aac4dd8f3d74d6540d634c820547f62002be60..19c1ae9426d6625e97936e7e8da1dd6d160cd292 100644
+--- a/eFrodoKEM/src/frodo_macrify.h
++++ b/eFrodoKEM/src/frodo_macrify.h
+@@ -26,7 +26,7 @@ void frodo_mul_bs(uint16_t *out, const uint16_t *b, const uint16_t *s);
+ 
+ void frodo_add(uint16_t *out, const uint16_t *a, const uint16_t *b);
+ void frodo_sub(uint16_t *out, const uint16_t *a, const uint16_t *b);
+-void frodo_key_encode(uint16_t *out, const uint16_t *in);
+-void frodo_key_decode(uint16_t *out, const uint16_t *in);
++void frodo_key_encode(uint16_t *out, const uint8_t *in);
++void frodo_key_decode(uint8_t *out, const uint16_t *in);
+ 
+ #endif
+diff --git a/eFrodoKEM/src/frodo_macrify_reference.c b/eFrodoKEM/src/frodo_macrify_reference.c
+index 37aada786c03ad11dc29276a8ca147a002dd6f47..1d448e3693a59451888dbca996f50acd035ebb0e 100644
+--- a/eFrodoKEM/src/frodo_macrify_reference.c
++++ b/eFrodoKEM/src/frodo_macrify_reference.c
+@@ -44,10 +44,10 @@ int frodo_mul_add_as_plus_e(uint16_t *out, const uint16_t *s, const uint16_t *e,
+ #endif
+ #elif defined(USE_SHAKE128_FOR_A)  // Matrix A generation using SHAKE128, done per 16*N-bit row   
+     uint8_t seed_A_separated[2 + BYTES_SEED_A];
+-    uint16_t* seed_A_origin = (uint16_t*)&seed_A_separated;
+     memcpy(&seed_A_separated[2], seed_A, BYTES_SEED_A);
+     for (i = 0; i < PARAMS_N; i++) {
+-        seed_A_origin[0] = UINT16_TO_LE((uint16_t) i);
++        seed_A_separated[0] = (uint8_t)i;
++        seed_A_separated[1] = (uint8_t)(i >> 8);
+         shake128((unsigned char*)(A + i*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+     }
+ #endif    
+@@ -102,10 +102,10 @@ int frodo_mul_add_sa_plus_e(uint16_t *out, const uint16_t *s, uint16_t *e, const
+ #endif
+ #elif defined (USE_SHAKE128_FOR_A)  // Matrix A generation using SHAKE128, done per 16*N-bit row
+     uint8_t seed_A_separated[2 + BYTES_SEED_A];
+-    uint16_t* seed_A_origin = (uint16_t*)&seed_A_separated;
+     memcpy(&seed_A_separated[2], seed_A, BYTES_SEED_A);
+     for (i = 0; i < PARAMS_N; i++) {
+-        seed_A_origin[0] = UINT16_TO_LE((uint16_t) i);
++        seed_A_separated[0] = (uint8_t)i;
++        seed_A_separated[1] = (uint8_t)(i >> 8);
+         shake128((unsigned char*)(A + i*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+     }
+ #endif
+@@ -189,7 +189,7 @@ void frodo_sub(uint16_t *out, const uint16_t *a, const uint16_t *b)
+ }
+ 
+ 
+-void frodo_key_encode(uint16_t *out, const uint16_t *in) 
++void frodo_key_encode(uint16_t *out, const uint8_t *in) 
+ { // Encoding
+     unsigned int i, j, npieces_word = 8;
+     unsigned int nwords = (PARAMS_NBAR*PARAMS_NBAR)/8;
+@@ -199,7 +199,7 @@ void frodo_key_encode(uint16_t *out, const uint16_t *in)
+     for (i = 0; i < nwords; i++) {
+         temp = 0;
+         for(j = 0; j < PARAMS_EXTRACTED_BITS; j++) 
+-            temp |= ((uint64_t)((uint8_t*)in)[i*PARAMS_EXTRACTED_BITS + j]) << (8*j);
++            temp |= ((uint64_t)in[i*PARAMS_EXTRACTED_BITS + j]) << (8*j);
+         for (j = 0; j < npieces_word; j++) { 
+             *pos = (uint16_t)((temp & mask) << (PARAMS_LOGQ - PARAMS_EXTRACTED_BITS));  
+             temp >>= PARAMS_EXTRACTED_BITS;
+@@ -209,12 +209,11 @@ void frodo_key_encode(uint16_t *out, const uint16_t *in)
+ }
+ 
+ 
+-void frodo_key_decode(uint16_t *out, const uint16_t *in)
++void frodo_key_decode(uint8_t *out, const uint16_t *in)
+ { // Decoding
+     unsigned int i, j, index = 0, npieces_word = 8;
+     unsigned int nwords = (PARAMS_NBAR * PARAMS_NBAR) / 8;
+     uint16_t temp, maskex=((uint16_t)1 << PARAMS_EXTRACTED_BITS) -1, maskq =((uint16_t)1 << PARAMS_LOGQ) -1;
+-    uint8_t  *pos = (uint8_t*)out;
+     uint64_t templong;
+ 
+     for (i = 0; i < nwords; i++) {
+@@ -225,6 +224,6 @@ void frodo_key_decode(uint16_t *out, const uint16_t *in)
+             index++;
+         }
+ 	for(j = 0; j < PARAMS_EXTRACTED_BITS; j++) 
+-	    pos[i*PARAMS_EXTRACTED_BITS + j] = (templong >> (8*j)) & 0xFF;
++	    out[i*PARAMS_EXTRACTED_BITS + j] = (templong >> (8*j)) & 0xFF;
+     }
+ }

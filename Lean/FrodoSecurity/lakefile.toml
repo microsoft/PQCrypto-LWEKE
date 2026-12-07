@@ -1,0 +1,21 @@
+name = "FrodoSecurityVCV"
+defaultTargets = ["FrodoSecurityClaims"]
+
+[[require]]
+name = "FactoredFrodo"
+path = "../FactoredFrodo"
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0"
+
+[[require]]
+name = "VCVio"
+path = "../VCVioCore"
+
+[[lean_lib]]
+name = "FrodoSecurityClaims"
+roots = ["FrodoSecurityClaims", "FrodoPaperTheorems"]
+globs = ["FrodoSecurityClaims", "FrodoPaperTheorems", "SecurityProofs.+"]

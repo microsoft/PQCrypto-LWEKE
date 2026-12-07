@@ -1,0 +1,888 @@
+{
+  "notes": [
+    {
+      "id": "single",
+      "title": "Single-target IND-CCA",
+      "status": "verified",
+      "body": "For actual Figure~5, Lean checks the single-target IND-CCA reduction in the stated ideal-oracle setting, with explicit simulation, failure, and noise losses. This does not assert security of fixed AES or SHAKE as random oracles.",
+      "lean": [
+        "Paper.Theorem1.one",
+        "Paper.Theorem2.one_to_lwe"
+      ]
+    },
+    {
+      "id": "multi",
+      "title": "Actual Figure 5 and the key-tagged variant",
+      "status": "major",
+      "body": "For Figure~5 the checked classical multi-target bound has an outer factor $N=n_un_c$ on the per-slot loss. The tight classical reduction without that factor is for a different, key-tagged transform: $F(\\mathrm{pk},\\mu,\\mathrm{ct})$ rather than Figure~5's $F(b,\\mathrm{salt},k)$. The checked quantum depth-sensitive result is CPA, not the full adaptive CCA result. The modified scheme also has a joint depth-sensitive CPA proof, including a uniform-design matrix-LWE version. Its adaptive CCA proof stops at a secret-key-dependent hit bound.",
+      "lean": [
+        "Paper.Theorem1.many",
+        "Paper.Theorem1.tight_eq3_same_law",
+        "Paper.Theorem2.multi_parallel_cpa_salted_eq4",
+        "QuantumTagged.CPA.theoremtwo_salted_eq4",
+        "Tagged.Adaptive.game_gap_by_honestHit"
+      ]
+    },
+    {
+      "id": "measure",
+      "title": "Performance measurements",
+      "status": "unverified",
+      "body": "The cycle and latency figures, including the negligible-overhead claim, are measurements or estimates, not consequences of the proofs. The scalar reference C functional refinement does not certify measured cycles, SIMD, a compiler, or timing behavior.",
+      "lean": [
+        "CRefINDCCA.indCCA_eq"
+      ]
+    },
+    {
+      "id": "failurelaw",
+      "title": "Message-independent failure and the multi-user ceiling",
+      "status": "verified",
+      "body": "With the same key and encryption noise buffers, the decryption-failure indicator is independent of the message and design matrix. The expected maximum over $n_u$ independently generated keys is at most $n_u\\delta(1)$.",
+      "lean": [
+        "WorstMessage.failure_iff",
+        "WorstMessage.multi_user"
+      ]
+    },
+    {
+      "id": "smallfailure",
+      "title": "A much smaller multi-user failure probability",
+      "status": "unverified",
+      "body": "The reported evidence for $\\delta(n_u)\\ll n_u\\delta(1)$ is not a bound proved here. The checked generic inequality is $\\delta(n_u)\\le n_u\\delta(1)$.",
+      "lean": []
+    },
+    {
+      "id": "decode",
+      "title": "Lemma 1 and PKE decryption",
+      "status": "verified",
+      "body": "For $0\\le k<2^B$, the half-open interval $-q/2^{B+1}\\le e<q/2^{B+1}$ gives $dc(ec(k)+e)=k$. The decryption identity gives $\\mathbf E'''=\\mathbf S'\\mathbf E+\\mathbf E''-\\mathbf E'\\mathbf S$; the condition applies entry by entry to centered residues.",
+      "lean": [
+        "Decoding.lemma1",
+        "PKECorrectness.noise_cancellation",
+        "PKECorrectness.honest_cell"
+      ]
+    },
+    {
+      "id": "containment",
+      "title": "Honest KEM failures require PKE failures",
+      "status": "verified",
+      "body": "In honest Figure~5 execution on the same tapes, KEM key disagreement implies PKE message disagreement.",
+      "lean": [
+        "HonestKEM.kem_failure_le"
+      ]
+    },
+    {
+      "id": "kemfail",
+      "title": "KEM failure probability: inequality, not equality",
+      "status": "minor",
+      "body": "Replace equality by $\\Pr[ss'\\ne ss]\\le\\Pr[\\mu'\\ne\\mu]$ in the same honest experiment. A final-hash collision can mask a PKE failure; no fresh-row assumption is needed for the inequality.",
+      "lean": [
+        "HonestKEM.kem_failure_le"
+      ]
+    },
+    {
+      "id": "reuse",
+      "title": "Key-reuse guidance",
+      "status": "unverified",
+      "body": "The suggested $2^8$ ephemeral-use guideline is not a theorem here, and the salted bounds still have explicit challenge caps. For eFrodoKEM, an empty salt is one possible salt, not a large salt space.",
+      "lean": []
+    },
+    {
+      "id": "sizes",
+      "title": "Parameters and wire sizes",
+      "status": "verified",
+      "body": "Tables 1, 2 and 5 match the formal profiles for all three dimensions, both matrix generators, and both variants. In Table 10 only the six Frodo public-key and ciphertext sizes are checked here; those entries agree with Table 5.",
+      "lean": [
+        "Frodo.KEM.Profile.wire_sizes"
+      ]
+    },
+    {
+      "id": "sampler",
+      "title": "Table 3: sampler law and Rényi ceilings",
+      "status": "verified",
+      "body": "The signed sampler atom counts are the tabulated counts divided by $2^{16}$. The three stated Rényi upper bounds are checked for the Table~3 law against the rounded Gaussian, at orders $200,500,1000$ respectively.",
+      "lean": [
+        "SamplerLaw.sample_error_law",
+        "Figure5GaussianDivergence.divergence_le"
+      ]
+    },
+    {
+      "id": "failuretable",
+      "title": "Table 4: strict failure ceilings",
+      "status": "verified",
+      "body": "With independent Table~3 coefficients the one-key failure probabilities are strictly below $2^{-138.7},2^{-199.6},2^{-252.5}$ in dimension order. This bounds honest KEM failure by the p.~15 inequality; it is not a measurement of fixed SHAKE outputs.",
+      "lean": [
+        "FailureBounds.every_profile_strict",
+        "HonestKEM.kem_failure_le"
+      ]
+    },
+    {
+      "id": "costbits",
+      "title": "Table 4: four bits become five for the normalized hybrid",
+      "status": "minor",
+      "body": "For general normalized FrodoPKE IND-CPA, the checked column and row multipliers are $16+16$, not $8+8$. With a common input cost exponent, that changes the subtraction from $4$ to $5$ bits. The $8+8$ coefficient still applies to a single-branch recovery gap. In the worked example, input exponent $138.5$ gives $133.5$, not $134.5$, for that general bound.",
+      "lean": [
+        "Paper.Theorem3.ordinary_bound",
+        "Theorem3Direct.event_gap"
+      ]
+    },
+    {
+      "id": "estimate",
+      "title": "Security levels and concrete bit estimates",
+      "status": "unverified",
+      "body": "The design levels and core- or beyond-core-SVP cost models supply inputs to conditional arithmetic. The archive does not prove the printed CPA/CCA bit entries as security lower bounds or reproduce the comparison schemes' results. It also does not establish practical tightness for many instances.",
+      "lean": []
+    },
+    {
+      "id": "theorem1",
+      "title": "Theorem 1 and Eq. (3): replace the transform or the bound",
+      "status": "major",
+      "body": "The tight distribution-switch theorem is checked for a key-tagged transform, under $N^2\\le S$ and a common success experiment on $s$ independent noise draws. Its bound has the form $[(A_Q+2\\epsilon_{\\mathrm{CPA},Q})\\exp(sD_\\alpha(P\\Vert Q))]^{1-1/\\alpha}+B_P$, with the checked collision and query terms in the Lean theorem. Actual Figure~5 instead has a distinct ideal-table bound $N\\,L_{\\mathrm{slot}}+J$, with enlarged slot budgets and a separate seed-collision charge $J$.",
+      "lean": [
+        "Paper.Theorem1.tight_eq3_distribution_switch",
+        "Paper.Theorem1.many",
+        "Figure5TightMultiCCA.bound"
+      ]
+    },
+    {
+      "id": "thm1cost",
+      "title": "Classical reduction running time",
+      "status": "unverified",
+      "body": "Lean counts lazy table lookups, Gen calls, re-encryptions and finite-noise threshold work in explicit models. The printed comparison of total running time is not a compiled algorithm cost bound.",
+      "lean": [
+        "Paper.Complexity.lazy_eq_full_table",
+        "Paper.Complexity.theorem1_multi_cached_work"
+      ]
+    },
+    {
+      "id": "samelaw",
+      "title": "Theorem 1 with no distribution switch",
+      "status": "major",
+      "body": "The direct same-law tagged inequality is $\\Delta_{\\mathrm{tag},P}\\le A_P+2\\epsilon_{\\mathrm{CPA},P}+B_P$ under the tagged-game premises, with no noise-tape hypothesis. It does not remove the slot factor for Figure~5's final-hash input.",
+      "lean": [
+        "Paper.Theorem1.tight_eq3_same_law",
+        "Paper.Theorem1.many"
+      ]
+    },
+    {
+      "id": "split",
+      "title": "A pair-valued random oracle",
+      "status": "verified",
+      "body": "At each address, a uniform pair has independent seed and prekey coordinates. Splitting the pair into two independent ideal oracle outputs preserves the typed oracle law, not the behavior of a fixed hash implementation.",
+      "lean": [
+        "Figure5Split.fresh_pair_law"
+      ]
+    },
+    {
+      "id": "pkhash",
+      "title": "Hashing the public key does not identify the transforms",
+      "status": "major",
+      "body": "Figure~5 includes $G_1(\\mathrm{pk})$ in $G_2$, but its final hash lacks the public-key tag. The checked key-tagged bounds do not follow from the $G_2$ digest alone; Figure~5 has its own bounds and replay terms.",
+      "lean": [
+        "Paper.Theorem1.many",
+        "Paper.Theorem1.tight_eq3_same_law",
+        "Figure5MeasuredMulti.Parallel.source_cca_bound_by_programmed"
+      ]
+    },
+    {
+      "id": "quantum4",
+      "title": "Theorem 2 and Eq. (4): depth-sensitive CPA",
+      "status": "major",
+      "body": "For Figure~5, all challenges are supplied upfront, there is no decapsulation, and the budget counts $F$ as well as $G_1,G_2$. With depth $D$, total active lanes $Q_{\\mathrm{pub}}$, and $N^2\\le S$, the checked gap is at most $2\\sqrt{D(\\epsilon_{\\mathrm{mon}}+20Q_{\\mathrm{pub}}/M+S^{-2})}$. The key-tagged scheme has the analogous CPA bound with one joint base-PKE tester and an additional $\\binom{N}{2}/(MS)$ term; its matrix-LWE version assumes independent uniform designs. Neither result establishes a fixed seeded-to-uniform Gen change.",
+      "lean": [
+        "Paper.Theorem2.multi_parallel_cpa_salted_eq4",
+        "QuantumTagged.CPA.theoremtwo_salted_eq4",
+        "QuantumTagged.CPA.Matrix.theoremtwo_matrix"
+      ]
+    },
+    {
+      "id": "quantum5",
+      "title": "Eq. (5): the full depth-sensitive adaptive CCA step is open",
+      "status": "unverified",
+      "body": "For actual Figure~5 the two added terms have a fixed-Gen single-slot comparison under the stated query, spread and correctness premises. Its end-to-end public ideal-Gen adaptive CCA-to-LWE proof is count-based and sums over challenge slots. For the key-tagged scheme, Lean proves an adaptive comparison to $p_{\\mathrm{hit}}^{\\mathrm{honest}}$, which still uses the secret decoder. Neither scheme has a checked end-to-end depth-sensitive adaptive CCA-to-LWE reduction.",
+      "lean": [
+        "Figure5MeasuredCCA.cca_eq5",
+        "Paper.Theorem2.multi_ext_to_lwe_sum",
+        "ScoreCarry.source_cca_bound_by_clock_of_batch",
+        "StoppedClock.sharedClockScore_mean_le",
+        "Tagged.Adaptive.game_gap_by_honestHit"
+      ]
+    },
+    {
+      "id": "quantcost",
+      "title": "Quantum simulation resources",
+      "status": "unverified",
+      "body": "The query, depth and compressed-table touch bounds do not imply the stated total running time or a compiled quantum gate count. No quantum CCA bit-security value follows from them.",
+      "lean": []
+    },
+    {
+      "id": "spread",
+      "title": "Remark 2: independent coefficients versus a fixed seed map",
+      "status": "major",
+      "body": "The printed exponents $10240,15616,10752$ hold for independent coefficients. For fixed primitives, a deterministic map from $b=\\mathrm{len}_{\\mathrm{seedSE}}$ uniform seed bits has a ciphertext atom of mass at least $2^{-b}$ for each fixed key and message. This rules out $\\gamma>b$ in that model; it does not prove equality at $b$.",
+      "lean": [
+        "Spreadness.ideal_frodo_spread",
+        "SeededEncryption.largest_atom"
+      ]
+    },
+    {
+      "id": "pkeano",
+      "title": "FrodoPKE anonymity with uniform designs",
+      "status": "major",
+      "body": "Lean proves two-stage ANO-CPA for algebraic FrodoPKE with independent uniform design matrices and independent coefficients. The normalized advantage is at most $2\\epsilon_{\\mathrm{col}}^{\\mathrm{mat}}+2\\epsilon_{\\mathrm{row}}^{\\mathrm{mat}}$ in the two-user matrix games. A fixed seeded Gen needs an additional step.",
+      "lean": [
+        "Paper.Section73.frodoPKE_ano_cpa_matrix"
+      ]
+    },
+    {
+      "id": "kemano",
+      "title": "eFrodoKEM ANO-CCA from decision-LWE",
+      "status": "unverified",
+      "body": "The checked typed transform reduces ANO-CCA to base ANO-CPA plus twice a base IND-CPA gap and explicit collision, spread and correctness terms, in a classical ROM and with both ports refusing the challenge. The archive does not discharge all premises for an end-to-end seeded eFrodoKEM-to-LWE anonymity claim.",
+      "lean": [
+        "Paper.Section73.saltedFO_ano_cca"
+      ]
+    },
+    {
+      "id": "robust",
+      "title": "SCFR-CCA robustness in the ROM",
+      "status": "verified",
+      "body": "The typed Figure~5 game uses one shared $G_1,G_2,F$ cache and has a checked query-dependent collision bound. The winning test allows implicit rejection; it does not require either re-encryption check to accept.",
+      "lean": [
+        "Paper.Section73.scfr_cca_bound"
+      ]
+    },
+    {
+      "id": "bindpos",
+      "title": "The four positive LEAK binding claims",
+      "status": "verified",
+      "body": "Lean checks all four LEAK claims for the Figure~5 decapsulation output, with the full secret keys including fallbacks and one shared transform ROM. The ciphertext bounds need only the $F$ cap; the public-key bounds use all three caps.",
+      "lean": [
+        "Paper.Section73.leak_bind_k_ct",
+        "Paper.Section73.leak_bind_k_pk",
+        "Paper.Section73.leak_bind_k_ct_pk",
+        "Paper.Section73.leak_bind_k_pk_ct"
+      ]
+    },
+    {
+      "id": "bindneg",
+      "title": "The six negative binding claims for eFrodoKEM",
+      "status": "verified",
+      "body": "Lean exhibits attacks on CT–PK and CT–K for HON, LEAK and MAL, using equal ciphertexts. CT–PK wins with probability $1-\\rho$ for independently honest public keys of collision mass $\\rho$, and with probability one in MAL; CT–K has a lower bound, not an exact win probability.",
+      "lean": [
+        "Paper.Section73.hon_bind_ct_pk_attack",
+        "Paper.Section73.mal_bind_ct_pk_attack",
+        "Paper.Section73.hon_bind_ct_k_attack",
+        "Paper.Section73.mal_bind_ct_k_attack"
+      ]
+    },
+    {
+      "id": "allimplicit",
+      "title": "Generalization to all implicit-rejection KEMs",
+      "status": "unverified",
+      "body": "The checked witnesses concern the typed Figure~5 algorithms. The broader claim about all implicitly rejecting KEMs is not proved by those witnesses.",
+      "lean": []
+    },
+    {
+      "id": "multibounds",
+      "title": "Multi-target bounds in the ROM and QROM",
+      "status": "verified",
+      "body": "The archive gives multi-user, multi-challenge reductions for actual Figure~5 in classical and quantum ideal-oracle models. Both end-to-end CCA reductions retain a slot factor; this passage does not give a tighter bound.",
+      "lean": [
+        "Paper.Theorem1.many",
+        "Paper.Theorem2.multi_ext_to_lwe_sum"
+      ]
+    }
+  ],
+  "marks": [
+    {
+      "page": 1,
+      "y0": 473,
+      "y1": 516,
+      "note": "measure"
+    },
+    {
+      "page": 1,
+      "y0": 516,
+      "y1": 538,
+      "note": "single"
+    },
+    {
+      "page": 1,
+      "y0": 538,
+      "y1": 549,
+      "x1": 173,
+      "note": "single"
+    },
+    {
+      "page": 1,
+      "y0": 538,
+      "y1": 549,
+      "x0": 174,
+      "note": "multi"
+    },
+    {
+      "page": 1,
+      "y0": 549,
+      "y1": 560,
+      "note": "multi"
+    },
+    {
+      "page": 1,
+      "y0": 560,
+      "y1": 572,
+      "x1": 294,
+      "note": "multi"
+    },
+    {
+      "page": 1,
+      "y0": 560,
+      "y1": 572,
+      "x0": 295,
+      "note": "measure"
+    },
+    {
+      "page": 1,
+      "y0": 572,
+      "y1": 582,
+      "note": "multi"
+    },
+    {
+      "page": 6,
+      "y0": 105.5,
+      "y1": 154,
+      "note": "multibounds"
+    },
+    {
+      "page": 9,
+      "y0": 193,
+      "y1": 298,
+      "note": "failurelaw"
+    },
+    {
+      "page": 9,
+      "y0": 298,
+      "y1": 310,
+      "x1": 411,
+      "note": "failurelaw"
+    },
+    {
+      "page": 9,
+      "y0": 298,
+      "y1": 310,
+      "x0": 412,
+      "note": "smallfailure"
+    },
+    {
+      "page": 9,
+      "y0": 310,
+      "y1": 333.5,
+      "note": "smallfailure"
+    },
+    {
+      "page": 12,
+      "y0": 680.6,
+      "y1": 719,
+      "note": "decode"
+    },
+    {
+      "page": 13,
+      "y0": 577.5,
+      "y1": 740.5,
+      "note": "decode"
+    },
+    {
+      "page": 15,
+      "y0": 691.8,
+      "y1": 704.8,
+      "note": "containment"
+    },
+    {
+      "page": 15,
+      "y0": 704.8,
+      "y1": 715.5,
+      "x1": 427,
+      "note": "containment"
+    },
+    {
+      "page": 15,
+      "y0": 704.8,
+      "y1": 715.5,
+      "x0": 428,
+      "note": "kemfail"
+    },
+    {
+      "page": 15,
+      "y0": 715.5,
+      "y1": 740.5,
+      "note": "kemfail"
+    },
+    {
+      "page": 17,
+      "y0": 678.8,
+      "y1": 715.4,
+      "note": "reuse"
+    },
+    {
+      "page": 19,
+      "y0": 354.7,
+      "y1": 393.8,
+      "note": "sizes"
+    },
+    {
+      "page": 19,
+      "y0": 397.8,
+      "y1": 538,
+      "x0": 156,
+      "x1": 440,
+      "kind": "area",
+      "note": "sizes"
+    },
+    {
+      "page": 19,
+      "y0": 571.5,
+      "y1": 587,
+      "note": "sizes"
+    },
+    {
+      "page": 19,
+      "y0": 592,
+      "y1": 676,
+      "x0": 166,
+      "x1": 430,
+      "kind": "area",
+      "note": "sizes"
+    },
+    {
+      "page": 20,
+      "y0": 102.5,
+      "y1": 115.5,
+      "note": "sampler"
+    },
+    {
+      "page": 20,
+      "y0": 122.5,
+      "y1": 178.5,
+      "x0": 108,
+      "x1": 490,
+      "kind": "area",
+      "note": "sampler"
+    },
+    {
+      "page": 20,
+      "y0": 197.6,
+      "y1": 236.3,
+      "note": "estimate"
+    },
+    {
+      "page": 20,
+      "y0": 236.3,
+      "y1": 247.6,
+      "x1": 316,
+      "note": "estimate"
+    },
+    {
+      "page": 20,
+      "y0": 236.3,
+      "y1": 247.6,
+      "x0": 317,
+      "note": "costbits"
+    },
+    {
+      "page": 20,
+      "y0": 247.6,
+      "y1": 271.8,
+      "note": "costbits"
+    },
+    {
+      "page": 20,
+      "y0": 278.8,
+      "y1": 340.2,
+      "x0": 211,
+      "x1": 241,
+      "kind": "area",
+      "note": "estimate"
+    },
+    {
+      "page": 20,
+      "y0": 278.8,
+      "y1": 340.2,
+      "x0": 246,
+      "x1": 280,
+      "kind": "area",
+      "note": "failuretable"
+    },
+    {
+      "page": 20,
+      "y0": 278.8,
+      "y1": 340.2,
+      "x0": 285,
+      "x1": 470,
+      "kind": "area",
+      "note": "estimate"
+    },
+    {
+      "page": 20,
+      "y0": 677,
+      "y1": 730,
+      "note": "theorem1"
+    },
+    {
+      "page": 20,
+      "y0": 361.9,
+      "y1": 376,
+      "note": "sizes"
+    },
+    {
+      "page": 20,
+      "y0": 389.5,
+      "y1": 499.8,
+      "x0": 130,
+      "x1": 465,
+      "kind": "area",
+      "note": "sizes"
+    },
+    {
+      "page": 21,
+      "y0": 186.5,
+      "y1": 314,
+      "note": "theorem1"
+    },
+    {
+      "page": 21,
+      "y0": 398.5,
+      "y1": 411.5,
+      "note": "theorem1"
+    },
+    {
+      "page": 21,
+      "y0": 411.5,
+      "y1": 422.3,
+      "x1": 251,
+      "note": "theorem1"
+    },
+    {
+      "page": 21,
+      "y0": 411.5,
+      "y1": 422.3,
+      "x0": 252,
+      "note": "thm1cost"
+    },
+    {
+      "page": 21,
+      "y0": 422.3,
+      "y1": 435.1,
+      "note": "thm1cost"
+    },
+    {
+      "page": 21,
+      "y0": 444.4,
+      "y1": 504.8,
+      "note": "samelaw"
+    },
+    {
+      "page": 22,
+      "y0": 103.2,
+      "y1": 142,
+      "note": "split"
+    },
+    {
+      "page": 22,
+      "y0": 142,
+      "y1": 188,
+      "note": "pkhash"
+    },
+    {
+      "page": 22,
+      "y0": 426.1,
+      "y1": 525,
+      "note": "quantum4"
+    },
+    {
+      "page": 22,
+      "y0": 563.4,
+      "y1": 582.5,
+      "note": "quantum5",
+      "x0": 191,
+      "x1": 494,
+      "kind": "area"
+    },
+    {
+      "page": 22,
+      "y0": 590,
+      "y1": 602,
+      "x1": 312,
+      "note": "quantum4"
+    },
+    {
+      "page": 22,
+      "y0": 590,
+      "y1": 602,
+      "x0": 314,
+      "note": "quantcost"
+    },
+    {
+      "page": 22,
+      "y0": 602,
+      "y1": 615,
+      "note": "quantcost"
+    },
+    {
+      "page": 22,
+      "y0": 622,
+      "y1": 683,
+      "note": "spread"
+    },
+    {
+      "page": 25,
+      "y0": 102.8,
+      "y1": 128,
+      "note": "estimate"
+    },
+    {
+      "page": 25,
+      "y0": 137.5,
+      "y1": 330,
+      "x0": 109,
+      "x1": 485,
+      "kind": "area",
+      "note": "estimate"
+    },
+    {
+      "page": 26,
+      "y0": 102.6,
+      "y1": 118,
+      "note": "estimate"
+    },
+    {
+      "page": 26,
+      "y0": 126,
+      "y1": 402,
+      "x0": 161,
+      "x1": 431,
+      "kind": "area",
+      "note": "estimate"
+    },
+    {
+      "page": 27,
+      "y0": 177.5,
+      "y1": 189.5,
+      "x1": 275,
+      "note": "pkeano"
+    },
+    {
+      "page": 27,
+      "y0": 177.5,
+      "y1": 189.5,
+      "x0": 276,
+      "note": "kemano"
+    },
+    {
+      "page": 27,
+      "y0": 189.5,
+      "y1": 201.2,
+      "note": "kemano"
+    },
+    {
+      "page": 27,
+      "y0": 213.4,
+      "y1": 237,
+      "note": "robust"
+    },
+    {
+      "page": 27,
+      "y0": 296.7,
+      "y1": 320.4,
+      "note": "bindpos"
+    },
+    {
+      "page": 27,
+      "y0": 320.4,
+      "y1": 332.4,
+      "x1": 227,
+      "note": "bindpos"
+    },
+    {
+      "page": 27,
+      "y0": 320.4,
+      "y1": 332.4,
+      "x0": 228,
+      "x1": 399,
+      "note": "allimplicit"
+    },
+    {
+      "page": 27,
+      "y0": 320.4,
+      "y1": 332.4,
+      "x0": 400,
+      "note": "bindneg"
+    },
+    {
+      "page": 27,
+      "y0": 332.4,
+      "y1": 344.8,
+      "note": "bindneg"
+    },
+    {
+      "page": 29,
+      "y0": 102.4,
+      "y1": 165,
+      "note": "measure"
+    },
+    {
+      "page": 30,
+      "y0": 102.4,
+      "y1": 177,
+      "note": "measure"
+    },
+    {
+      "page": 31,
+      "y0": 102.4,
+      "y1": 186.2,
+      "note": "measure"
+    },
+    {
+      "page": 31,
+      "y0": 199.4,
+      "y1": 396,
+      "x0": 292,
+      "x1": 477,
+      "kind": "area",
+      "note": "measure"
+    },
+    {
+      "page": 31,
+      "y0": 255.7,
+      "y1": 267.1,
+      "x0": 207,
+      "x1": 285,
+      "kind": "area",
+      "note": "estimate"
+    },
+    {
+      "page": 31,
+      "y0": 278.5,
+      "y1": 288.8,
+      "x0": 207,
+      "x1": 285,
+      "kind": "area",
+      "note": "estimate"
+    },
+    {
+      "page": 31,
+      "y0": 307.7,
+      "y1": 319.1,
+      "x0": 207,
+      "x1": 285,
+      "kind": "area",
+      "note": "estimate"
+    },
+    {
+      "page": 31,
+      "y0": 330.5,
+      "y1": 340.8,
+      "x0": 207,
+      "x1": 285,
+      "kind": "area",
+      "note": "estimate"
+    },
+    {
+      "page": 31,
+      "y0": 359.8,
+      "y1": 371.1,
+      "x0": 207,
+      "x1": 285,
+      "kind": "area",
+      "note": "estimate"
+    },
+    {
+      "page": 31,
+      "y0": 382.6,
+      "y1": 393.1,
+      "x0": 207,
+      "x1": 285,
+      "kind": "area",
+      "note": "estimate"
+    },
+    {
+      "page": 31,
+      "y0": 267.5,
+      "y1": 278.1,
+      "x0": 207,
+      "x1": 285,
+      "kind": "area",
+      "note": "sizes"
+    },
+    {
+      "page": 31,
+      "y0": 319.5,
+      "y1": 330.1,
+      "x0": 207,
+      "x1": 285,
+      "kind": "area",
+      "note": "sizes"
+    },
+    {
+      "page": 31,
+      "y0": 371.5,
+      "y1": 382.2,
+      "x0": 207,
+      "x1": 285,
+      "kind": "area",
+      "note": "sizes"
+    },
+    {
+      "page": 22,
+      "y0": 528.5,
+      "y1": 562.5,
+      "x0": 108,
+      "x1": 494,
+      "kind": "area",
+      "note": "quantum4"
+    },
+    {
+      "page": 21,
+      "y0": 319.0,
+      "y1": 389,
+      "x0": 106,
+      "x1": 494,
+      "kind": "area",
+      "note": "theorem1"
+    },
+    {
+      "page": 29,
+      "y0": 177,
+      "y1": 319,
+      "x0": 136,
+      "x1": 459,
+      "kind": "area",
+      "note": "measure"
+    },
+    {
+      "page": 30,
+      "y0": 190,
+      "y1": 387,
+      "x0": 132,
+      "x1": 462,
+      "kind": "area",
+      "note": "measure"
+    },
+    {
+      "page": 15,
+      "y0": 276.8,
+      "y1": 319,
+      "note": "single"
+    },
+    {
+      "page": 29,
+      "y0": 408.3,
+      "y1": 420.3,
+      "note": "measure"
+    },
+    {
+      "page": 29,
+      "y0": 420.3,
+      "y1": 431.1,
+      "x1": 243,
+      "note": "measure"
+    }
+  ]
+}

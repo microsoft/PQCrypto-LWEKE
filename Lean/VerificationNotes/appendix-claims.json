@@ -1,0 +1,1271 @@
+{
+  "notes": [
+    {
+      "id": "a_t2_list",
+      "title": "Quantum CCA and depth-sensitive CPA",
+      "status": "major",
+      "body": "The checked actual Figure 5 CCA-to-LWE result is count-based and uses ideal tables and specified noise laws, not arbitrary error. The depth-sensitive result is for front-loaded CPA; the fixed-Gen adaptive CCA components do not close a tight depth-sensitive CCA-to-LWE theorem.",
+      "lean": [
+        "Paper.Theorem2.multi_ext_to_lwe",
+        "Paper.Theorem2.multi_parallel_cpa_bound"
+      ]
+    },
+    {
+      "id": "a_gen",
+      "title": "Uniform design versus ideal seeded Gen",
+      "status": "major",
+      "body": "Ideal SHAKE gives an exact matrix marginal at each fixed seed; ideal AES blocks are uniform conditioned on distinctness, with a $1/\\rho$ factor in the checked gated reduction. This is neither equality of public raw-oracle games nor a security result for fixed AES/SHAKE.",
+      "lean": [
+        "SHAKEMatrix.matrix_law",
+        "Figure5FreshMatrixAES.fixed_seed",
+        "Figure5GatedGenCCA.overhead"
+      ]
+    },
+    {
+      "id": "a_pke_list",
+      "title": "Multi-user CPA to uniform-secret DLWE",
+      "status": "major",
+      "body": "For independent uniform designs and Frodo dimensions, the normalized bound uses $16n_u$ column and $16n_un_c$ row coefficients against single-secret DLWE, plus pivot loss $(16n_u+16n_un_c)2^{-k}$. The uniform-secret sample counts are $2n+k$ and $2n+8+k$; the growing multi-instance matrix games alone in this reduction avoid per-user/slot multipliers.",
+      "lean": [
+        "Paper.Theorem3.adaptive_frodo_uniform_secret",
+        "Paper.Theorem3.adaptive_matrix_bound"
+      ]
+    },
+    {
+      "id": "a_bdd_list",
+      "title": "Conditional worst-case basis for LWE",
+      "status": "major",
+      "body": "The checked reduction is conditional on BDDwDGS hardness in the specified dual-sampling oracle model, and the LWE oracle has uniform secret and rounded continuous-Gaussian error, not the discrete Gaussian law. The finite certificate adds explicit smoothing, representation and oracle-interface premises; it does not establish hard Frodo parameters.",
+      "lean": [
+        "Paper.Theorem5.certified_closed_decoder",
+        "Paper.Theorem5.certified_bit_time_decoder"
+      ]
+    },
+    {
+      "id": "a_ow_game",
+      "title": "Figure 6: sampled-message OW-PCA",
+      "status": "verified",
+      "body": "The checked experiment uses a cap of $n_c$ fresh challenges per user and wins if the final guess matches a sampled message for that user. Plaintext checks test decryption against the proposed message, including for challenge ciphertexts.",
+      "lean": [
+        "Games.owPCA",
+        "Games.owPCATrace"
+      ]
+    },
+    {
+      "id": "a_st_salt",
+      "title": "ST randomness and re-encryption",
+      "status": "minor",
+      "body": "Encryption is deterministic only after fixing the salt and oracle table: Figure~7 itself draws a fresh independent salt. Its secret decoder must perform the re-encryption check before returning the candidate message.",
+      "lean": [
+        "STU.st_enc_evaluates",
+        "STU.st_dec_evaluates"
+      ]
+    },
+    {
+      "id": "a_ow_cited",
+      "title": "Cited OW-PCVA security theorem",
+      "status": "unverified",
+      "body": "The Glabush and GHS25 OW-PCVA bounds are cited, not proved here. The checked OW-PCA reduction below does not require spreadness, but its changed query and failure terms are material.",
+      "lean": []
+    },
+    {
+      "id": "a_ow_cvo",
+      "title": "Validity port and receiver-local exclusion",
+      "status": "minor",
+      "body": "The checked extension refuses an already-issued challenge only for its issuing user; otherwise the validity port runs the decoder including oracle effects. It can be erased without extra queries for pure, total typed FrodoPKE, not automatically for rejecting ST.",
+      "lean": [
+        "OWPCVABridge.merged_eq_total",
+        "OWPCVABridge.merged_explicit_eq"
+      ]
+    },
+    {
+      "id": "a_l2",
+      "title": "Lemma 2: plaintext checks change the bound",
+      "status": "major",
+      "body": "The printed bound fails even at $q_G=0,q_P=1$. With $N=n_un_c$, salt-space size $S$ and $N^2\\le S$, the checked version charges $q_*=q_G+q_P$, uses guessing loss $(6\\max\\{1,q_*\\}+n_c)/|\\mathcal M|$, and replaces the failure term by $\\mathbf{1}_{q_P>0}n_u(q_*+N)\\delta(1)$; the $2\\,\\mathrm{IND\\text{-}CPA}$ term remains.",
+      "lean": [
+        "Lemma2Model.lemma2_counterexample",
+        "Lemma2.exists_paper_bound_salted",
+        "Lemma2.exists_paper_bound_unrestricted"
+      ]
+    },
+    {
+      "id": "a_st_cvo",
+      "title": "Rejecting ST validity remains conditional",
+      "status": "unverified",
+      "body": "Rejecting ST has a one-check validity bridge only with a public candidate covering every accepting preimage, not proved for FrodoST. Exact opaque simulation can require $|\\mathcal M|$ plaintext checks.",
+      "lean": [
+        "OWPCVABridge.merged_st_eq_candidate",
+        "OWPCVABridge.no_public_st_validity",
+        "OWPCVABridge.Obstruction.card_le_budget"
+      ]
+    },
+    {
+      "id": "a_l2_salt",
+      "title": "Lemma 2: the salt exception",
+      "status": "major",
+      "body": "The checked $2^{-\\lambda}=S^{-2}$ term satisfies $\\lambda=2\\,\\mathrm{len}_{\\mathrm{salt}}\\ge512$ for salted profiles only and requires $(n_un_c)^2\\le S$. The unrestricted version uses explicit occupancy and collision terms, including when $S=1$.",
+      "lean": [
+        "Lemma2.exists_paper_bound_salted",
+        "Lemma2.exists_paper_bound_unrestricted"
+      ]
+    },
+    {
+      "id": "a_l2_cost",
+      "title": "Lemma 2: simulation cost",
+      "status": "unverified",
+      "body": "The checked testers use a private lazy table, with at most $h$ entries and $h(h+1)/2$ equality comparisons on an $h$-query path. This is not a concrete running-time comparison.",
+      "lean": [
+        "ReductionComplexity.lemma2_reduction_complexity",
+        "ReductionComplexity.lazy_eq_full_table"
+      ]
+    },
+    {
+      "id": "a_l2_blackbox",
+      "title": "Lemma 2: black-box access",
+      "status": "verified",
+      "body": "The corrected testers invoke the adversary as a black box; they simulate the public table privately.",
+      "lean": [
+        "Lemma2.owPCA_le",
+        "ReductionComplexity.lemma2_reduction_complexity"
+      ]
+    },
+    {
+      "id": "a_gauss_cost",
+      "title": "Exact sampling versus approximation",
+      "status": "unverified",
+      "body": "The checked finite-coin approximations do not certify the general implementation assertion about difficulty or constant-time exact sampling. The distribution transfer and its budgets are separate claims.",
+      "lean": []
+    },
+    {
+      "id": "a_l3",
+      "title": "Lemma 3: Rényi event transfer",
+      "status": "minor",
+      "body": "Eq.~(6) holds for $\\alpha>1$, $P\\ll Q$ and finite order-$\\alpha$ moment, with the same event kernel on $s$ independent draws in both experiments. The broader range in Definition~24 is not the range of this inequality.",
+      "lean": [
+        "Renyi.lemma3"
+      ]
+    },
+    {
+      "id": "a_cor1",
+      "title": "Corollary 1: count every switched draw",
+      "status": "major",
+      "body": "The same R\\'enyi bound applies to OW-PCA message recovery, but $s$ must cover all fresh switched draws in the whole game, including checks and modeled expansion queries. The $32n+64$ selected-slot budget uses a separate decoupling proof.",
+      "lean": [
+        "NoiseTape.sampleCount",
+        "NoiseTape.experiment_substitution"
+      ]
+    },
+    {
+      "id": "a_fig8",
+      "title": "Figure 8: sample once and use the ST decoder",
+      "status": "minor",
+      "body": "Encapsulation must sample $\\mu$ rather than a second salt; ST encryption supplies the salt. Decapsulation must call $\\mathrm{PKE}_1.\\mathrm{Dec}$, including re-encryption, before using the recovered message or fallback in $F$.",
+      "lean": [
+        "STU.u_st_dec_evaluates",
+        "STU.roundTrip_failure_le"
+      ]
+    },
+    {
+      "id": "a_l4_correct",
+      "title": "Lemma 4: correctness transfers",
+      "status": "verified",
+      "body": "In corrected Figure~8, KEM failure is at most ST failure on the same honest tape; successful ST recovery guarantees shared-secret agreement. No concrete hash premise is needed for this implication.",
+      "lean": [
+        "STU.u_correct",
+        "STU.roundTrip_failure_le"
+      ]
+    },
+    {
+      "id": "a_l4",
+      "title": "Lemma 4: untagged CCA requires extra losses",
+      "status": "major",
+      "body": "For untagged Figure~8 the OW coefficient becomes $n_u[1+n_c(n_u-1)]$ and the overhead is $n_u p/M+N\\delta(1)+(Nq_D+\\binom N2)/(MS)$, with $N=n_un_c$, $M=|\\mathcal M|$, $S$ the salt-space size, and $p=q_F+\\mathbf{1}_{n_u>1}q_D$ checks. The printed singleton bound follows if $q_D\\le S q_F$; the tight tagged result is a different game.",
+      "lean": [
+        "Lemma4.exists_multiuser_owPCA",
+        "Lemma4.one_challenge_printed",
+        "Lemma4Tight.tight_multiuser_owPCA"
+      ]
+    },
+    {
+      "id": "a_l4_cost",
+      "title": "Lemma 4: query counts, not runtime",
+      "status": "unverified",
+      "body": "The audit does not certify this running-time comparison. The untagged and key-tagged versions have different plaintext-check budgets; the key-tagged one keeps the $q_F$ cap.",
+      "lean": [
+        "Lemma4.exists_multiuser_owPCA",
+        "ReductionComplexity.lemma4_tight_reduction_complexity"
+      ]
+    },
+    {
+      "id": "a_l4_blackbox",
+      "title": "Lemma 4: black-box access",
+      "status": "verified",
+      "body": "The checked OW-PCA reductions take an adversary as a black box. This access model does not imply either the printed query cap or the printed runtime.",
+      "lean": [
+        "Lemma4.exists_multiuser_owPCA",
+        "Lemma4Tight.tight_multiuser_owPCA"
+      ]
+    },
+    {
+      "id": "a_example_premises",
+      "title": "Worked example: assumed costs",
+      "status": "unverified",
+      "body": "The worked estimate assumes negligible simulation overhead, at least $2^{18}$ gates per oracle query, and a $t2^{-b}$ advantage model. The query price and the assumption $t\\ge2^{32}$ are cost-model premises, not security theorems.",
+      "lean": []
+    },
+    {
+      "id": "a_example_draws",
+      "title": "One key and one encryption: 20,544 draws",
+      "status": "verified",
+      "body": "One key and one encryption use $32n+64=20544$ coefficients at $n=640$. This is not a bound on all fresh simulator draws; using it in a security reduction needs the selected-slot decoupling or a matching game budget.",
+      "lean": [
+        "NoiseTape.sampleCount",
+        "Paper.Theorem1.one"
+      ]
+    },
+    {
+      "id": "a_eq7",
+      "title": "Eq. (7): time normalization",
+      "status": "minor",
+      "body": "For the powered term, $X^{1-1/\\alpha}/t=(X/t)^{1-1/\\alpha}t^{-1/\\alpha}$. Given a valid starting bound, dropping the factor for $t\\ge1$ and loosening the single-slot query coefficient from six to eight are conservative; this is not an exact specialization or a proof for Figure~5.",
+      "lean": [
+        "CheckedNumerics.normalize_time"
+      ]
+    },
+    {
+      "id": "a_example_rhs",
+      "title": "The printed final numerical inequality fails",
+      "status": "major",
+      "body": "The literal right-hand side exceeds $2^{-130.876}$. Keeping $t^{-1/200}\\le2^{-32/200}$ gives a value strictly below $2^{-131}$ only for the paper's original four-bit CPA input and stated cost and draw premises, not for the five-bit input or as an actual-scheme security bound.",
+      "lean": [
+        "CheckedNumerics.printed_rhs_exceeds_claim",
+        "CheckedNumerics.retained_time_certifies_131"
+      ]
+    },
+    {
+      "id": "a_prf_aes",
+      "title": "AES comparison is conditional",
+      "status": "unverified",
+      "body": "The paper invokes PRP-to-PRF switching for the comparison. Switching compares an ideal permutation and function; applying it to fixed AES also needs a concrete PRP assumption, not proved here.",
+      "lean": []
+    },
+    {
+      "id": "a_multi_cca_est",
+      "title": "Multi-challenge and multi-key CCA scaling",
+      "status": "major",
+      "body": "These asymptotic comparisons use the printed Eq.~(3), not the checked Figure~5 bound, which retains the slot factor. In the corrected tagged switch the R\\'enyi power and its draw budget matter, as do the replay and duplicate-key terms.",
+      "lean": [
+        "Paper.Theorem1.many",
+        "Paper.Theorem1.tight_eq3_distribution_switch"
+      ]
+    },
+    {
+      "id": "a_multi_cpa_est",
+      "title": "Where the multi-instance LWE losses occur",
+      "status": "major",
+      "body": "For single-secret DLWE, the column hybrid is paid once per user and the row hybrid once per user--challenge slot. The checked adaptive bound uses separate column and row testers, not the displayed blanket multiplier on one single-challenge FrodoPKE advantage.",
+      "lean": [
+        "Paper.Theorem3.adaptive_frodo_uniform_secret",
+        "Paper.Theorem3.adaptive_matrix_bound"
+      ]
+    },
+    {
+      "id": "a_prf_multi",
+      "title": "Generic multi-key PRF comparison",
+      "status": "unverified",
+      "body": "The cited multi-key PRF comparison is not a result of the FrodoKEM proof archive.",
+      "lean": []
+    },
+    {
+      "id": "a_gen_raw",
+      "title": "Raw-primitive claims are external",
+      "status": "unverified",
+      "body": "The cited pseudorandomness and indifferentiability argument is not proved here. Fixed-seed ideal-generator marginals do not establish a public raw-primitive simulator or a fixed AES/SHAKE security reduction.",
+      "lean": []
+    },
+    {
+      "id": "a_t3",
+      "title": "Theorem 3: normalized IND-CPA bound",
+      "status": "minor",
+      "body": "With uniform $\\mathbf A$ and independent noise, the normalized coefficients are $2\\bar n$ and $2\\bar m$, hence $16+16$ for Frodo; $8+8$ only bounds a fixed-branch event. The two single-secret tests use $n$ and $n+\\bar n$ samples; a checked witness rules out the printed coefficients for the canonical testers.",
+      "lean": [
+        "Paper.Theorem3.ordinary_bound",
+        "Theorem3Direct.event_gap",
+        "Theorem3CanonicalWitness.canonical"
+      ]
+    },
+    {
+      "id": "a_t3_cost",
+      "title": "Theorem 3: reduction resources",
+      "status": "unverified",
+      "body": "The audit meters modular matrix multiply-adds, not the whole sampler, encoder, simulator, or a quantum circuit. It does not prove the printed runtime comparison.",
+      "lean": [
+        "Paper.Complexity.simulateMultiUserPKE_spec",
+        "Paper.Complexity.theorem3_4_multiuser_complexity"
+      ]
+    },
+    {
+      "id": "a_t4",
+      "title": "Theorem 4: additive pivot loss",
+      "status": "verified",
+      "body": "For $q=2^D$, binary pivot selection fails with probability at most $2^{-k}$ on the $n+k$-row prefix. The reduction retains $m$ rows, preserves the error law and dimension, and calls the normal-form tester at most once.",
+      "lean": [
+        "Paper.Theorem4.counted_theorem4"
+      ]
+    },
+    {
+      "id": "a_t4_cost",
+      "title": "Theorem 4: metered preprocessing",
+      "status": "unverified",
+      "body": "The additive reduction has a checked weighted-arithmetic budget; the separate four-times-loss reduction on $m+n$ samples has a LUT3 preprocessing budget. Neither establishes approximate runtime parity or a quantum gate count.",
+      "lean": [
+        "Paper.Theorem4.counted_theorem4",
+        "Paper.Theorem4.circuit_theorem4"
+      ]
+    },
+    {
+      "id": "a_wc_cited",
+      "title": "External worst-case quantum reductions",
+      "status": "unverified",
+      "body": "The cited quantum GapSVP/SIVP/DGS reductions, constants, and parameter comparison are external literature, not checked conclusions of this archive.",
+      "lean": []
+    },
+    {
+      "id": "a_width_compare",
+      "title": "Narrower error-width comparison",
+      "status": "unverified",
+      "body": "The archive checks a BDDwDGS reduction under explicit smoothing and decision-gap premises, not a stand-alone hardness claim at the integer-lattice smoothing width.",
+      "lean": []
+    },
+    {
+      "id": "a_known_dgs",
+      "title": "Scope of known DGS methods",
+      "status": "unverified",
+      "body": "The comparison with known methods at large Gaussian widths is a literature-based estimate, not a lower bound or something certified by the decoder proof.",
+      "lean": []
+    },
+    {
+      "id": "a_bdd_game",
+      "title": "Definition 25: BDD with dual Gaussian samples",
+      "status": "verified",
+      "body": "The checked oracle model uses fresh $D_{\\mathcal L^*,s}$ samples at adaptively requested $s\\ge r$ and a closed distance promise with strict uniqueness separation. Its goal is the closest lattice point.",
+      "lean": [
+        "Paper.Theorem5.certified_closed_decoder"
+      ]
+    },
+    {
+      "id": "a_remark3",
+      "title": "Remark 3: per-call versus adaptive distance",
+      "status": "minor",
+      "body": "With the stated smoothing and arbitrary-coset access, the exact-real shift gives TV at most $2\\varepsilon/(1+\\varepsilon)\\le8\\varepsilon$ per call, and at most $8N\\varepsilon$ over $N$ adaptive calls. No finite-bit sampler for the continuous shift or compiled-decoder instantiation is certified.",
+      "lean": [
+        "Paper.Remark3.remark3_single_tv",
+        "Paper.Remark3.remark3_adaptive_8eps",
+        "Paper.Theorem5.theorem5_remark3_fixed_width_dgs"
+      ]
+    },
+    {
+      "id": "a_eq8",
+      "title": "Eq. (8): cited Fourier analysis",
+      "status": "unverified",
+      "body": "The stated periodic-Gaussian identity and its use by the cited hill-climbing algorithms are background literature, not a checked end-to-end claim of this audit.",
+      "lean": []
+    },
+    {
+      "id": "a_eq9",
+      "title": "Eq. (9): a known-method estimate",
+      "status": "unverified",
+      "body": "The estimate $r^{-1}\\sqrt{\\ln N/(2\\pi)}$ describes the cited hill-climbing approach. Its signal and sample-cost argument is not a lower bound on all BDDwDGS decoders.",
+      "lean": []
+    },
+    {
+      "id": "a_t5",
+      "title": "Theorem 5: radius and finite decoder premises",
+      "status": "major",
+      "body": "The radius $\\sqrt{1-C^{-2}}\\,\\alpha q/r$ is checked with a closed distance promise and strict uniqueness. The finite proof adds rational representations, scale and precision bounds, and $\\varepsilon\\le K^{-26}$ for its public schedule parameter $K$. It uses fresh decision bits on submitted uniform-secret rounded-Gaussian DLWE batches with gap at least $1/H$, and $t$ repeats give failure at most $4^{-t}$. The polynomial budget is conditional on the scale and precision premises.",
+      "lean": [
+        "Paper.Theorem5.full_radius",
+        "Paper.Theorem5.certified_closed_decoder",
+        "Paper.Theorem5.certified_bit_time_decoder"
+      ]
+    },
+    {
+      "id": "a_remark4_source",
+      "title": "Remark 4: cited generalization",
+      "status": "unverified",
+      "body": "The attribution to the original fixed-$C$ reduction is external; the radius fraction itself is checked separately.",
+      "lean": []
+    },
+    {
+      "id": "a_remark4",
+      "title": "Remark 4: fractional loss in radius",
+      "status": "minor",
+      "body": "Use $0<\\delta<1$, not arbitrary $\\delta>0$: $C=1/\\sqrt{\\delta(2-\\delta)}$ yields $d=(1-\\delta)\\alpha q/r$. The other smoothing and strict uniqueness conditions still apply.",
+      "lean": [
+        "Paper.Remark4.radius_fraction"
+      ]
+    },
+    {
+      "id": "a_bdd_hard",
+      "title": "Plausible hardness is not a theorem",
+      "status": "unverified",
+      "body": "Eq.~(9) does not show BDDwDGS hardness when $\\alpha q$ exceeds the signal threshold. Theorem~5 transfers hardness only if BDDwDGS is hard in the stated oracle model.",
+      "lean": []
+    },
+    {
+      "id": "a_bdd_overhead",
+      "title": "Explicit sample overhead, not an optimum",
+      "status": "unverified",
+      "body": "The finite decoder schedules $N=mP$ DGS draws and at most $P$ decision calls, with explicit $P$ polynomial when the scale, precision and inverse-gap parameters are polynomially bounded. The bound is not optimized and its bit-time certificate does not price the oracles themselves.",
+      "lean": [
+        "Paper.Theorem5.certified_bit_time_decoder"
+      ]
+    }
+  ],
+  "marks": [
+    {
+      "page": 33,
+      "y0": 626.85,
+      "y1": 674.25,
+      "note": "theorem1"
+    },
+    {
+      "page": 33,
+      "y0": 685.85,
+      "y1": 734.0,
+      "note": "a_t2_list"
+    },
+    {
+      "page": 34,
+      "y0": 112.2,
+      "y1": 112.5,
+      "note": "a_t2_list"
+    },
+    {
+      "page": 34,
+      "y0": 124.2,
+      "y1": 148.45,
+      "note": "quantcost"
+    },
+    {
+      "page": 34,
+      "y0": 160.75,
+      "y1": 172.35,
+      "note": "theorem1"
+    },
+    {
+      "page": 34,
+      "y0": 183.95,
+      "y1": 232.1,
+      "note": "a_gen"
+    },
+    {
+      "page": 34,
+      "y0": 244.45,
+      "y1": 303.85,
+      "note": "a_pke_list"
+    },
+    {
+      "page": 34,
+      "y0": 315.5,
+      "y1": 375.55,
+      "note": "a_bdd_list"
+    },
+    {
+      "page": 34,
+      "y0": 488.45,
+      "y1": 540.35,
+      "note": "a_ow_game"
+    },
+    {
+      "page": 34,
+      "y0": 557.5,
+      "y1": 557.8,
+      "note": "a_st_salt"
+    },
+    {
+      "page": 34,
+      "y0": 569.45,
+      "y1": 569.75,
+      "note": "a_ow_cited",
+      "x0": 340,
+      "x1": 494
+    },
+    {
+      "page": 34,
+      "y0": 569.85,
+      "y1": 570.15,
+      "note": "a_st_salt",
+      "x0": 103,
+      "x1": 338
+    },
+    {
+      "page": 34,
+      "y0": 582.15,
+      "y1": 582.45,
+      "note": "a_ow_cited"
+    },
+    {
+      "page": 34,
+      "y0": 593.35,
+      "y1": 593.65,
+      "note": "a_ow_cited",
+      "x0": 103,
+      "x1": 243
+    },
+    {
+      "page": 34,
+      "y0": 593.35,
+      "y1": 593.65,
+      "note": "a_ow_cvo",
+      "x0": 243,
+      "x1": 494
+    },
+    {
+      "page": 34,
+      "y0": 605.3,
+      "y1": 605.6,
+      "note": "a_ow_cvo"
+    },
+    {
+      "page": 34,
+      "y0": 617.3,
+      "y1": 617.6,
+      "note": "a_ow_cvo",
+      "x0": 103,
+      "x1": 158
+    },
+    {
+      "page": 34,
+      "y0": 617.3,
+      "y1": 617.6,
+      "note": "a_ow_cited",
+      "x0": 158,
+      "x1": 494
+    },
+    {
+      "page": 34,
+      "y0": 629.95,
+      "y1": 641.5,
+      "note": "a_l2"
+    },
+    {
+      "page": 34,
+      "y0": 671.3,
+      "y1": 733.8,
+      "note": "a_l2"
+    },
+    {
+      "page": 35,
+      "y0": 114.4,
+      "y1": 245.05,
+      "note": "a_ow_game"
+    },
+    {
+      "page": 35,
+      "y0": 266.45,
+      "y1": 266.75,
+      "note": "a_ow_game"
+    },
+    {
+      "page": 35,
+      "y0": 317.1,
+      "y1": 330.75,
+      "note": "a_st_cvo",
+      "x0": 255,
+      "x1": 493
+    },
+    {
+      "page": 35,
+      "y0": 342.75,
+      "y1": 343.05,
+      "note": "a_st_salt",
+      "x0": 104,
+      "x1": 240
+    },
+    {
+      "page": 35,
+      "y0": 404.3,
+      "y1": 416.25,
+      "note": "a_st_salt"
+    },
+    {
+      "page": 35,
+      "y0": 447.5,
+      "y1": 447.8,
+      "note": "a_l2_salt",
+      "x0": 102,
+      "x1": 317
+    },
+    {
+      "page": 35,
+      "y0": 447.5,
+      "y1": 447.8,
+      "note": "a_l2_cost",
+      "x0": 317,
+      "x1": 494
+    },
+    {
+      "page": 35,
+      "y0": 459.4,
+      "y1": 459.7,
+      "note": "a_l2_cost"
+    },
+    {
+      "page": 35,
+      "y0": 479.6,
+      "y1": 491.95,
+      "note": "a_l2_blackbox"
+    },
+    {
+      "page": 35,
+      "y0": 518.1,
+      "y1": 518.4,
+      "note": "a_gauss_cost",
+      "x0": 337,
+      "x1": 494
+    },
+    {
+      "page": 35,
+      "y0": 530.0,
+      "y1": 530.3,
+      "note": "a_gauss_cost"
+    },
+    {
+      "page": 35,
+      "y0": 542.0,
+      "y1": 542.3,
+      "note": "a_gauss_cost",
+      "x0": 103,
+      "x1": 410.5
+    },
+    {
+      "page": 35,
+      "y0": 721.75,
+      "y1": 734.75,
+      "note": "a_l3"
+    },
+    {
+      "page": 36,
+      "y0": 112.25,
+      "y1": 188.45,
+      "note": "a_l3"
+    },
+    {
+      "page": 36,
+      "y0": 206.75,
+      "y1": 312.45,
+      "note": "a_cor1"
+    },
+    {
+      "page": 36,
+      "y0": 332.3,
+      "y1": 367.75,
+      "note": "a_cor1"
+    },
+    {
+      "page": 36,
+      "y0": 504.0,
+      "y1": 504.3,
+      "note": "a_fig8",
+      "x0": 278,
+      "x1": 493
+    },
+    {
+      "page": 36,
+      "y0": 567.0,
+      "y1": 580.25,
+      "note": "a_fig8",
+      "x0": 104,
+      "x1": 265
+    },
+    {
+      "page": 36,
+      "y0": 641.35,
+      "y1": 641.65,
+      "note": "a_st_salt",
+      "x0": 103,
+      "x1": 320.5
+    },
+    {
+      "page": 36,
+      "y0": 669.65,
+      "y1": 669.95,
+      "note": "a_l4_correct"
+    },
+    {
+      "page": 36,
+      "y0": 680.15,
+      "y1": 680.45,
+      "note": "a_l4_correct",
+      "x0": 103,
+      "x1": 208
+    },
+    {
+      "page": 36,
+      "y0": 680.15,
+      "y1": 680.45,
+      "note": "a_l4",
+      "x0": 208,
+      "x1": 493
+    },
+    {
+      "page": 36,
+      "y0": 693.55,
+      "y1": 736.2,
+      "note": "a_l4"
+    },
+    {
+      "page": 37,
+      "y0": 112.2,
+      "y1": 124.5,
+      "note": "a_l4_cost"
+    },
+    {
+      "page": 37,
+      "y0": 143.7,
+      "y1": 144.0,
+      "note": "a_l4_blackbox"
+    },
+    {
+      "page": 37,
+      "y0": 155.65,
+      "y1": 155.95,
+      "note": "a_l4_blackbox",
+      "x0": 103,
+      "x1": 155
+    },
+    {
+      "page": 37,
+      "y0": 155.65,
+      "y1": 155.95,
+      "note": "theorem1",
+      "x0": 155,
+      "x1": 493
+    },
+    {
+      "page": 37,
+      "y0": 265.25,
+      "y1": 373.15,
+      "note": "a_example_premises"
+    },
+    {
+      "page": 37,
+      "y0": 385.55,
+      "y1": 452.4,
+      "note": "costbits"
+    },
+    {
+      "page": 37,
+      "y0": 460.65,
+      "y1": 460.95,
+      "note": "sampler"
+    },
+    {
+      "page": 37,
+      "y0": 469.85,
+      "y1": 473.3,
+      "note": "sampler",
+      "x0": 102,
+      "x1": 383
+    },
+    {
+      "page": 37,
+      "y0": 473.0,
+      "y1": 473.3,
+      "note": "a_example_draws",
+      "x0": 383,
+      "x1": 493
+    },
+    {
+      "page": 37,
+      "y0": 483.85,
+      "y1": 496.0,
+      "note": "a_example_draws"
+    },
+    {
+      "page": 37,
+      "y0": 527.65,
+      "y1": 572.1,
+      "note": "theorem1"
+    },
+    {
+      "page": 37,
+      "y0": 610.8,
+      "y1": 647.05,
+      "note": "a_example_premises"
+    },
+    {
+      "page": 37,
+      "y0": 665.1,
+      "y1": 732.6,
+      "note": "a_eq7"
+    },
+    {
+      "page": 38,
+      "y0": 112.95,
+      "y1": 198.55,
+      "note": "a_eq7"
+    },
+    {
+      "page": 38,
+      "y0": 222.7,
+      "y1": 226.0,
+      "note": "a_example_rhs"
+    },
+    {
+      "page": 38,
+      "y0": 234.4,
+      "y1": 234.7,
+      "note": "a_example_premises",
+      "x0": 103,
+      "x1": 205
+    },
+    {
+      "page": 38,
+      "y0": 234.4,
+      "y1": 234.7,
+      "note": "failuretable",
+      "x0": 343.5,
+      "x1": 407.5
+    },
+    {
+      "page": 38,
+      "y0": 269.75,
+      "y1": 329.65,
+      "note": "a_example_rhs"
+    },
+    {
+      "page": 38,
+      "y0": 354.25,
+      "y1": 366.45,
+      "note": "estimate"
+    },
+    {
+      "page": 38,
+      "y0": 409.35,
+      "y1": 481.35,
+      "note": "estimate"
+    },
+    {
+      "page": 38,
+      "y0": 503.85,
+      "y1": 504.15,
+      "note": "a_prf_aes",
+      "x0": 300,
+      "x1": 494
+    },
+    {
+      "page": 38,
+      "y0": 515.8,
+      "y1": 516.1,
+      "note": "a_prf_aes"
+    },
+    {
+      "page": 38,
+      "y0": 527.15,
+      "y1": 527.45,
+      "note": "a_prf_aes",
+      "x0": 103,
+      "x1": 370
+    },
+    {
+      "page": 38,
+      "y0": 527.15,
+      "y1": 527.45,
+      "note": "a_multi_cca_est",
+      "x0": 370,
+      "x1": 494
+    },
+    {
+      "page": 38,
+      "y0": 540.0,
+      "y1": 590.1,
+      "note": "a_multi_cca_est"
+    },
+    {
+      "page": 38,
+      "y0": 613.4,
+      "y1": 637.25,
+      "note": "a_multi_cpa_est"
+    },
+    {
+      "page": 38,
+      "y0": 637.85,
+      "y1": 638.15,
+      "note": "estimate"
+    },
+    {
+      "page": 38,
+      "y0": 641.95,
+      "y1": 642.25,
+      "note": "a_multi_cpa_est"
+    },
+    {
+      "page": 38,
+      "y0": 649.75,
+      "y1": 662.8,
+      "note": "estimate"
+    },
+    {
+      "page": 38,
+      "y0": 674.7,
+      "y1": 710.85,
+      "note": "a_multi_cca_est"
+    },
+    {
+      "page": 39,
+      "y0": 112.2,
+      "y1": 112.5,
+      "note": "a_prf_multi",
+      "x0": 208,
+      "x1": 494
+    },
+    {
+      "page": 39,
+      "y0": 124.2,
+      "y1": 124.5,
+      "note": "a_prf_multi"
+    },
+    {
+      "page": 39,
+      "y0": 136.2,
+      "y1": 136.5,
+      "note": "a_prf_multi",
+      "x0": 102,
+      "x1": 253
+    },
+    {
+      "page": 39,
+      "y0": 136.2,
+      "y1": 136.5,
+      "note": "a_multi_cca_est",
+      "x0": 253,
+      "x1": 494
+    },
+    {
+      "page": 39,
+      "y0": 148.45,
+      "y1": 195.75,
+      "note": "a_multi_cca_est"
+    },
+    {
+      "page": 39,
+      "y0": 220.4,
+      "y1": 220.7,
+      "note": "a_multi_cca_est",
+      "x0": 103,
+      "x1": 214
+    },
+    {
+      "page": 39,
+      "y0": 220.4,
+      "y1": 220.7,
+      "note": "failurelaw",
+      "x0": 214,
+      "x1": 340
+    },
+    {
+      "page": 39,
+      "y0": 220.4,
+      "y1": 220.7,
+      "note": "estimate",
+      "x0": 340,
+      "x1": 494
+    },
+    {
+      "page": 39,
+      "y0": 232.65,
+      "y1": 243.9,
+      "note": "estimate"
+    },
+    {
+      "page": 39,
+      "y0": 256.2,
+      "y1": 269.2,
+      "note": "a_multi_cpa_est"
+    },
+    {
+      "page": 39,
+      "y0": 280.1,
+      "y1": 280.4,
+      "note": "a_multi_cpa_est",
+      "x0": 103,
+      "x1": 168.5
+    },
+    {
+      "page": 39,
+      "y0": 280.1,
+      "y1": 280.4,
+      "note": "estimate",
+      "x0": 168.5,
+      "x1": 494
+    },
+    {
+      "page": 39,
+      "y0": 292.05,
+      "y1": 292.35,
+      "note": "estimate"
+    },
+    {
+      "page": 39,
+      "y0": 351.75,
+      "y1": 379.25,
+      "note": "a_gen"
+    },
+    {
+      "page": 39,
+      "y0": 387.55,
+      "y1": 423.15,
+      "note": "a_gen_raw"
+    },
+    {
+      "page": 39,
+      "y0": 483.15,
+      "y1": 483.45,
+      "note": "a_t3",
+      "x0": 424.5,
+      "x1": 494
+    },
+    {
+      "page": 39,
+      "y0": 495.05,
+      "y1": 507.35,
+      "note": "a_t3"
+    },
+    {
+      "page": 39,
+      "y0": 520.9,
+      "y1": 570,
+      "note": "a_t3"
+    },
+    {
+      "page": 39,
+      "y0": 606.95,
+      "y1": 607.25,
+      "note": "a_t3_cost"
+    },
+    {
+      "page": 39,
+      "y0": 733.7,
+      "y1": 734.0,
+      "note": "a_t4"
+    },
+    {
+      "page": 40,
+      "y0": 111.9,
+      "y1": 123.8,
+      "note": "a_t4"
+    },
+    {
+      "page": 40,
+      "y0": 146.1,
+      "y1": 208.2,
+      "note": "a_t4"
+    },
+    {
+      "page": 40,
+      "y0": 228.0,
+      "y1": 228.3,
+      "note": "a_t4_cost"
+    },
+    {
+      "page": 40,
+      "y0": 362.5,
+      "y1": 446.45,
+      "note": "a_wc_cited"
+    },
+    {
+      "page": 40,
+      "y0": 482.7,
+      "y1": 506.9,
+      "note": "a_width_compare"
+    },
+    {
+      "page": 40,
+      "y0": 517.45,
+      "y1": 517.75,
+      "note": "a_width_compare",
+      "x0": 103,
+      "x1": 224.5
+    },
+    {
+      "page": 40,
+      "y0": 542.45,
+      "y1": 542.75,
+      "note": "a_known_dgs",
+      "x0": 234.5,
+      "x1": 494
+    },
+    {
+      "page": 40,
+      "y0": 554.4,
+      "y1": 554.7,
+      "note": "a_known_dgs",
+      "x0": 103,
+      "x1": 228
+    },
+    {
+      "page": 40,
+      "y0": 657.2,
+      "y1": 705.3,
+      "note": "a_bdd_game"
+    },
+    {
+      "page": 40,
+      "y0": 723.25,
+      "y1": 731.65,
+      "note": "a_wc_cited"
+    },
+    {
+      "page": 41,
+      "y0": 112.2,
+      "y1": 112.5,
+      "note": "a_known_dgs"
+    },
+    {
+      "page": 41,
+      "y0": 124.2,
+      "y1": 124.5,
+      "note": "a_known_dgs",
+      "x0": 103,
+      "x1": 374
+    },
+    {
+      "page": 41,
+      "y0": 124.2,
+      "y1": 124.5,
+      "note": "a_bdd_game",
+      "x0": 374,
+      "x1": 494
+    },
+    {
+      "page": 41,
+      "y0": 135.9,
+      "y1": 136.2,
+      "note": "a_bdd_game",
+      "x0": 103,
+      "x1": 260
+    },
+    {
+      "page": 41,
+      "y0": 135.9,
+      "y1": 136.2,
+      "note": "a_remark3",
+      "x0": 260,
+      "x1": 494
+    },
+    {
+      "page": 41,
+      "y0": 148.1,
+      "y1": 208.65,
+      "note": "a_remark3"
+    },
+    {
+      "page": 41,
+      "y0": 222.85,
+      "y1": 313.3,
+      "note": "a_eq8"
+    },
+    {
+      "page": 41,
+      "y0": 324.1,
+      "y1": 324.4,
+      "note": "a_eq8",
+      "x0": 103,
+      "x1": 295
+    },
+    {
+      "page": 41,
+      "y0": 324.1,
+      "y1": 324.4,
+      "note": "a_eq9",
+      "x0": 295,
+      "x1": 494
+    },
+    {
+      "page": 41,
+      "y0": 334.8,
+      "y1": 535.85,
+      "note": "a_eq9"
+    },
+    {
+      "page": 41,
+      "y0": 593.6,
+      "y1": 654.9,
+      "note": "a_t5"
+    },
+    {
+      "page": 41,
+      "y0": 665.45,
+      "y1": 674.0,
+      "note": "a_remark4_source"
+    },
+    {
+      "page": 41,
+      "y0": 685.7,
+      "y1": 686.0,
+      "note": "a_remark4_source",
+      "x0": 103,
+      "x1": 476
+    },
+    {
+      "page": 41,
+      "y0": 685.7,
+      "y1": 686.0,
+      "note": "a_remark4",
+      "x0": 477,
+      "x1": 494
+    },
+    {
+      "page": 41,
+      "y0": 697.6,
+      "y1": 697.9,
+      "note": "a_remark4"
+    },
+    {
+      "page": 41,
+      "y0": 714.7,
+      "y1": 734.55,
+      "note": "a_eq9"
+    },
+    {
+      "page": 42,
+      "y0": 112.25,
+      "y1": 136.5,
+      "note": "a_bdd_hard"
+    },
+    {
+      "page": 42,
+      "y0": 148.1,
+      "y1": 148.4,
+      "note": "a_bdd_hard",
+      "x0": 103,
+      "x1": 259
+    },
+    {
+      "page": 42,
+      "y0": 148.1,
+      "y1": 148.4,
+      "note": "a_bdd_overhead",
+      "x0": 259,
+      "x1": 494
+    },
+    {
+      "page": 42,
+      "y0": 160.05,
+      "y1": 172.35,
+      "note": "a_bdd_overhead"
+    },
+    {
+      "page": 39,
+      "y0": 576,
+      "y1": 595,
+      "x0": 162,
+      "x1": 433,
+      "kind": "area",
+      "note": "a_t3"
+    }
+  ]
+}

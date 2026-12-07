@@ -1,0 +1,17 @@
+name = "VCVio"
+version = "0.1.0"
+defaultTargets = ["VCVio", "ToMathlib"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "ToMathlib"
+globs = ["ToMathlib.+"]
+
+[[lean_lib]]
+name = "VCVio"
+globs = ["VCVio.+"]

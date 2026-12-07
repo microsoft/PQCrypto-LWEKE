@@ -1,0 +1,62 @@
+{
+  "title": "Theorems 1 and 2: verification matrix",
+  "groups": [
+    "Printed Figure 5",
+    "GHS25 key-tagged modification"
+  ],
+  "rows": [
+    {
+      "setting": "One user, one target",
+      "cells": [
+        "Classical adaptive CCA to LWE. Dedicated single-slot proof.",
+        "Count-based adaptive quantum CCA to LWE. Dedicated single-slot proof. Separate depth-sensitive CPA bound.",
+        "Tight classical CCA to PKE CPA and matrix LWE.",
+        "Depth-sensitive quantum CPA to PKE and matrix LWE. Adaptive CCA: honest first-hit bound only."
+      ]
+    },
+    {
+      "setting": "One user, many targets",
+      "cells": [
+        "Classical adaptive CCA to LWE, with an outer target factor $n_c$.",
+        "Count-based adaptive quantum CCA to LWE, summed over $n_c$ slots. Separate joint depth-sensitive CPA bound.",
+        "Tight classical CCA to PKE CPA and matrix LWE. No outer target factor.",
+        "Joint depth-sensitive quantum CPA to PKE and matrix LWE. No outer target factor. Adaptive CCA: honest first-hit bound only."
+      ]
+    },
+    {
+      "setting": "Many users, many targets",
+      "cells": [
+        "Classical adaptive CCA to LWE, with an outer slot factor $N=n_un_c$.",
+        "Count-based adaptive quantum CCA to LWE, summed over $N$ slots. Separate joint depth-sensitive CPA bound.",
+        "Tight classical CCA to PKE CPA and matrix LWE. No outer user or target factor.",
+        "Joint depth-sensitive quantum CPA to PKE and matrix LWE. No outer user or target factor. Adaptive CCA: honest first-hit bound only."
+      ]
+    }
+  ],
+  "scope": [
+    {
+      "lead": "Which scheme?",
+      "body": "The modified scheme uses $G(\\mu,\\mathrm{salt})$ for encryption coins and $F(\\mathrm{pk},\\mu,\\mathrm{ct})$ for the final key, with a secret fallback message. It is not Figure~5 with just a tag added; Figure~5 hashes a derived prekey in the final call."
+    },
+    {
+      "lead": "Which game and LWE model?",
+      "body": "Depth-sensitive CPA supplies the challenges upfront and has no decapsulation. Figure~5's count-based quantum CCA-to-LWE proof uses public ideal Gen. The tagged matrix-LWE reductions use independent uniform designs, not fixed Gen. For tagged Theorem~1, both same-law and R\\'enyi-switch variants are checked under their stated premises, including $N^2\\le S$."
+    },
+    {
+      "lead": "What is still open?",
+      "body": "For tagged adaptive CCA, the checked bound is $2\\sqrt{(D+q_D)p_{\\mathrm{hit}}^{\\mathrm{honest}}}+\\binom{N}{2}/(MS)$. The hit probability still uses the secret decoder. The public-key tag isolates final $F$ inputs for distinct keys, not the shared $G$ table. A whole-game secret-key-free simulator bound is still needed; this is not a CCA-to-LWE reduction."
+    }
+  ],
+  "related_notes": [
+    "multi",
+    "theorem1",
+    "quantum4",
+    "quantum5"
+  ],
+  "source": {
+    "url": "https://artifacts.internalmeta.com/a/2538763529947853",
+    "security_theorems": 10160,
+    "declarations": 30745,
+    "modules": 982
+  }
+}

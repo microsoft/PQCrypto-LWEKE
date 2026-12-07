@@ -1,0 +1,205 @@
+diff --git a/OWPCVABridgeModern.lean b/OWPCVABridgeModern.lean
+new file mode 100644
+index 0000000..faaffac
+--- /dev/null
++++ b/OWPCVABridgeModern.lean
+@@ -0,0 +1,199 @@
++import VCVio.CryptoFoundations.FujisakiOkamoto.Defs
++import VCVio.OracleComp.QueryTracking.QueryBound.Weighted
++
++/-! This file checks against the actual modern VCVio OW-PCVA definitions.
++It deliberately does not import the incompatible legacy VCVio runtime. -/
++namespace FrodoOWPCVA.Modern
++
++open OracleSpec OracleComp
++noncomputable section
++
++variable {ι : Type} {E : OracleSpec ι} {PK SK C M α : Type}
++variable [DecidableEq M] [DecidableEq C]
++
++abbrev PKE (E : OracleSpec ι) (PK SK C M : Type) :=
++  AsymmEncAlg (OracleComp E) M PK SK C
++abbrev PCOSpec (E : OracleSpec ι) (C M : Type) := E + ((C × M) →ₒ Bool)
++
++/-- CVO-free handler. PCO still accepts the challenge and executes real decryption. -/
++def pco (P : PKE E PK SK C M) (sk : SK) : QueryImpl (PCOSpec E C M) (OracleComp E) where
++  toFun
++  | .inl t => E.query t
++  | .inr (c,m) => do
++    let d ← P.decrypt sk c
++    return decide (d = some m)
++
++/-- Use the already public challenge ciphertext to enforce CVO exclusion.
++Outside it, `valid` must reproduce the complete CVO computation. -/
++def erase (P : PKE E PK SK C M) (valid : C → Bool) (cs : C) :
++    QueryImpl (OW_PCVA_oracleSpec P) (OracleComp (PCOSpec E C M)) where
++  toFun
++  | .inl t => (PCOSpec E C M).query (.inl t)
++  | .inr (.inl cm) => (PCOSpec E C M).query (.inr cm)
++  | .inr (.inr c) => pure (if c = cs then false else valid c)
++
++private theorem erase_step (P : PKE E PK SK C M) (sk : SK) (valid : C → Bool) (cs : C)
++    (hv : ∀ c, c ≠ cs → Option.isSome <$> P.decrypt sk c = pure (valid c))
++    (t : (OW_PCVA_oracleSpec P).Domain) :
++    simulateQ (pco P sk) (erase P valid cs t) = OW_PCVA_queryImpl P sk cs t := by
++  rcases t with t | (⟨c,m⟩ | c)
++  · exact simulateQ_spec_query (pco P sk) (.inl t)
++  · exact simulateQ_spec_query (pco P sk) (.inr (c,m))
++  · change simulateQ (pco P sk) (pure (if c = cs then false else valid c)) =
++      if c = cs then pure false else (P.decrypt sk c >>= fun d => pure d.isSome)
++    rw [simulateQ_pure]
++    split_ifs with eq
++    · rfl
++    · exact (hv c eq).symm.trans (by rw [map_eq_bind_pure_comp]; rfl)
++
++private theorem sim_congr {I J K : Type} {O : OracleSpec I} {D : OracleSpec J}
++    {T : OracleSpec K} (r : QueryImpl O (OracleComp D)) (d : QueryImpl D (OracleComp T))
++    (o : QueryImpl O (OracleComp T)) (h : ∀ t, simulateQ d (r t) = o t)
++    (p : OracleComp O α) : simulateQ d (simulateQ r p) = simulateQ o p := by
++  induction p using OracleComp.inductionOn with
++  | pure => simp only [simulateQ_pure]
++  | query_bind t k ih =>
++    simp only [simulateQ_bind, simulateQ_spec_query, h, ih]
++
++variable [SampleableType M]
++
++/-- Modern, CVO-free, frontloaded one-user/one-challenge PCA. No trailing
++challenge decryption: the scoring bit concerns the sampled plaintext. -/
++def frontPCA (P : PKE E PK SK C M) (runtime : ProbCompRuntime (OracleComp E))
++    (A : PK → C → OracleComp (PCOSpec E C M) M) : OracleComp E Bool := do
++  let (pk, sk) ← P.keygen
++  let msg ← runtime.liftProbComp ($ᵗ M)
++  let cs ← P.encrypt pk msg
++  let guess ← simulateQ (pco P sk) (A pk cs)
++  return decide (guess = msg)
++
++/-- Equality in the modern oracle syntax, so every runtime observes the same
++program. This is the actual upstream experiment, not the HHK PCO variant. -/
++theorem owPCVA_eq_frontPCA (P : PKE E PK SK C M) (runtime : ProbCompRuntime (OracleComp E))
++    (valid : PK → C → Bool)
++    (hv : ∀ pk sk c, Option.isSome <$> P.decrypt sk c = pure (valid pk c))
++    (A : OW_PCVA_Adversary P) :
++    OW_PCVA_Experiment runtime A = frontPCA P runtime (fun pk cs => simulateQ (erase P (valid pk) cs) (A pk cs)) := by
++  unfold OW_PCVA_Experiment frontPCA
++  congr 1
++  funext keys
++  obtain ⟨pk,sk⟩ := keys
++  dsimp only
++  congr 1
++  funext msg
++  congr 1
++  funext cs
++  rw [sim_congr _ _ _ (erase_step P sk (valid pk) cs (fun c _ => hv pk sk c))]
++
++/-- Total pure decryption suffices, even when the decryption of an honestly
++formed challenge differs from its sampled plaintext. -/
++theorem owPCVA_eq_frontPCA_total (P : PKE E PK SK C M) (runtime : ProbCompRuntime (OracleComp E))
++    (dec : SK → C → M) (total : ∀ sk c, P.decrypt sk c = pure (some (dec sk c)))
++    (A : OW_PCVA_Adversary P) :
++    OW_PCVA_Experiment runtime A = frontPCA P runtime (fun pk cs => simulateQ (erase P (fun _ => true) cs) (A pk cs)) := by
++  apply owPCVA_eq_frontPCA
++  intros
++  simp [total]
++
++/-- Addressed frontloaded interface: after issuing the sole challenge at user
++zero, the adversary can run public, `(user, message, ciphertext)` PCO and
++`(user, ciphertext)` CVO queries. Further challenge requests are absent by type. -/
++abbrev FrontSpec (E : OracleSpec ι) (C M : Type) :=
++  E + (((Fin 1 × M × C) →ₒ Bool) + ((Fin 1 × C) →ₒ Bool))
++
++def address (P : PKE E PK SK C M) :
++    QueryImpl (OW_PCVA_oracleSpec P) (OracleComp (FrontSpec E C M)) where
++  toFun
++  | .inl t => (FrontSpec E C M).query (.inl t)
++  | .inr (.inl (c,m)) => (FrontSpec E C M).query (.inr (.inl (0,m,c)))
++  | .inr (.inr c) => (FrontSpec E C M).query (.inr (.inr (0,c)))
++
++/-- The PCO and CVO calls use the singleton challenge ledger `[(0,cs)]`.
++The winning history is separately `[msg]`. -/
++def frontHandler (P : PKE E PK SK C M) (sk : SK) (cs : C) :
++    QueryImpl (FrontSpec E C M) (OracleComp E) where
++  toFun
++  | .inl t => E.query t
++  | .inr (.inl (_,m,c)) => do
++    let d ← P.decrypt sk c
++    return decide (d = some m)
++  | .inr (.inr (j,c)) => if (j,c) ∈ ([(0,cs)] : List (Fin 1 × C)) then pure false else do
++    let d ← P.decrypt sk c
++    return d.isSome
++
++def frontMerged (P : PKE E PK SK C M) (runtime : ProbCompRuntime (OracleComp E))
++    (A : (Fin 1 → PK) → C → OracleComp (FrontSpec E C M) (Fin 1 × M)) : OracleComp E Bool := do
++  let (pk, sk) ← P.keygen
++  let msg ← runtime.liftProbComp ($ᵗ M)
++  let cs ← P.encrypt pk msg
++  let out ← simulateQ (frontHandler P sk cs) (A (fun _ => pk) cs)
++  return decide (out.2 ∈ [msg])
++
++/-- The actual OW-PCVA game is the single frontloaded, addressed instance;
++this theorem is valid even for ST and even when CVO cannot be erased. -/
++theorem owPCVA_eq_frontMerged (P : PKE E PK SK C M) (runtime : ProbCompRuntime (OracleComp E))
++    (A : OW_PCVA_Adversary P) :
++    OW_PCVA_Experiment runtime A = frontMerged P runtime
++      (fun pk cs => (fun guess => ((0 : Fin 1), guess)) <$> simulateQ (address P) (A (pk 0) cs)) := by
++  have step (sk : SK) (cs : C) (t : (OW_PCVA_oracleSpec P).Domain) :
++      simulateQ (frontHandler P sk cs) (address P t) = OW_PCVA_queryImpl P sk cs t := by
++    rcases t with t | (⟨c,m⟩ | c)
++    · exact simulateQ_spec_query (frontHandler P sk cs) (.inl t)
++    · exact simulateQ_spec_query (frontHandler P sk cs) (.inr (.inl (0,m,c)))
++    · change simulateQ (frontHandler P sk cs) (liftM ((FrontSpec E C M).query (.inr (.inr (0,c))))) = _
++      rw [simulateQ_spec_query]
++      change (if ((0 : Fin 1),c) ∈ ([(0,cs)] : List (Fin 1 × C)) then pure false else
++        (P.decrypt sk c >>= fun d => pure d.isSome)) =
++        if c = cs then pure false else (P.decrypt sk c >>= fun d => pure d.isSome)
++      simp
++  unfold OW_PCVA_Experiment frontMerged
++  congr 1
++  funext keys
++  obtain ⟨pk,sk⟩ := keys
++  dsimp only
++  congr 1
++  funext msg
++  congr 1
++  funext cs
++  rw [simulateQ_map, sim_congr _ _ _ (step sk cs)]
++  simp only [map_eq_bind_pure_comp, bind_assoc, Function.comp_apply, pure_bind, List.mem_singleton]
++
++omit [DecidableEq M] [SampleableType M] in
++/-- `erase` adds no calls to the old interface, for any prefix charge
++(in particular each public-query and PCO budget separately). -/
++theorem erase_budget (P : PKE E PK SK C M) (valid : C → Bool) (cs : C)
++    (w : (PCOSpec E C M).Domain → Nat) (v : C → Nat) (p : OracleComp (OW_PCVA_oracleSpec P) α)
++    (n : Nat) (hp : PFunctor.FreeM.IsChargeBound p (fun
++      | .inl t => w (.inl t)
++      | .inr (.inl cm) => w (.inr cm)
++      | .inr (.inr c) => v c) n) :
++    PFunctor.FreeM.IsChargeBound (simulateQ (erase P valid cs) p) w n := by
++  apply isChargeBound_simulateQ (impl := erase P valid cs) _ hp
++  rintro (t | (cm | c))
++  · exact (PFunctor.FreeM.isChargeBound_liftObj_iff ((PCOSpec E C M).query (.inl t))).2
++      (show 0 + w (.inl t) ≤ w (.inl t) by simp)
++  · exact (PFunctor.FreeM.isChargeBound_liftObj_iff ((PCOSpec E C M).query (.inr cm))).2
++      (show 0 + w (.inr cm) ≤ w (.inr cm) by simp)
++  · exact PFunctor.FreeM.isChargeBound_pure _
++
++omit [DecidableEq M] [DecidableEq C] [SampleableType M] in
++/-- Addressing the modern post-challenge interface is one-for-one, even for
++prefix bounds that distinguish individual inputs. -/
++theorem address_budget (P : PKE E PK SK C M) (w : (FrontSpec E C M).Domain → Nat)
++    (p : OracleComp (OW_PCVA_oracleSpec P) α) (n : Nat)
++    (hp : PFunctor.FreeM.IsChargeBound p (fun
++      | .inl t => w (.inl t)
++      | .inr (.inl (c,m)) => w (.inr (.inl (0,m,c)))
++      | .inr (.inr c) => w (.inr (.inr (0,c)))) n) :
++    PFunctor.FreeM.IsChargeBound (simulateQ (address P) p) w n := by
++  apply isChargeBound_simulateQ (impl := address P) _ hp
++  rintro (t | (⟨c,m⟩ | c))
++  · exact (PFunctor.FreeM.isChargeBound_liftObj_iff ((FrontSpec E C M).query (.inl t))).2
++      (show 0 + w (.inl t) ≤ w (.inl t) by simp)
++  · exact (PFunctor.FreeM.isChargeBound_liftObj_iff ((FrontSpec E C M).query (.inr (.inl (0,m,c))))).2
++      (show 0 + w (.inr (.inl (0,m,c))) ≤ w (.inr (.inl (0,m,c))) by simp)
++  · exact (PFunctor.FreeM.isChargeBound_liftObj_iff ((FrontSpec E C M).query (.inr (.inr (0,c))))).2
++      (show 0 + w (.inr (.inr (0,c))) ≤ w (.inr (.inr (0,c))) by simp)
++
++end
++end FrodoOWPCVA.Modern
