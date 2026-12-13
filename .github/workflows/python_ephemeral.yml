@@ -1,14 +1,16 @@
-name: Test Python implementation
+name: Test Python implementation (ephemeral)
 
 on:
   push:
     paths:
       - '.github/workflows/python_ephemeral.yml'
-      - 'python3/**'
+      - 'eFrodoKEM/python3/**'
+      - 'eFrodoKEM/KAT/**'
   pull_request:
     paths:
       - '.github/workflows/python_ephemeral.yml'
-      - 'python3/**'
+      - 'eFrodoKEM/python3/**'
+      - 'eFrodoKEM/KAT/**'
 
 jobs:
   test:
@@ -17,7 +19,6 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Install prerequisites
       run: |
-        cd eFrodoKEM
         pip3 install bitstring cryptography
     - name: Run basic test
       run: |

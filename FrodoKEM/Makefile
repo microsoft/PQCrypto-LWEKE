@@ -73,6 +73,35 @@ CFLAGS= $(EXTRA_CFLAGS)
 endif
 CFLAGS+= $(VALGRIND_CFLAGS)
 CFLAGS+= -std=gnu11 -Wall -Wextra -DNIX -D $(ARCHITECTURE) -D $(USE_OPT_LEVEL) -D $(USE_GENERATION_A) -D $(USING_OPENSSL)
+
+# Use MARCH_NATIVE=FALSE to disable -march=native (e.g., for portable or cross builds)
+MARCH_NATIVE=TRUE
+ifneq "$(findstring -linux-,$(CC))" ""
+    MARCH_NATIVE=FALSE
+endif
+ifeq "$(MARCH_NATIVE)" "TRUE"
+ifeq "$(CC)" "gcc"
+ifneq "$(ARCHITECTURE)" "_PPC_"
+ifneq "$(ARCHITECTURE)" "_S390X_"
+CFLAGS+= -march=native
+endif
+endif
+endif
+endif
+
+# Build real 32-bit binaries when ARCH=x86 is requested on an x86-64 host
+HOST_ARCH := $(shell uname -m)
+ifeq "$(ARCHITECTURE)" "_X86_"
+ifeq "$(HOST_ARCH)" "x86_64"
+CFLAGS+= -m32
+endif
+endif
+
+# Use BENCHMARKS=FALSE to build test_KEM without benchmarking code
+ifeq "$(BENCHMARKS)" "FALSE"
+CFLAGS+= -DNO_BENCHMARKS
+endif
+
 ifeq "$(CC)" "gcc"
 ifneq "$(ARCHITECTURE)" "_PPC_"
 ifneq "$(ARCHITECTURE)" "_S390X_"

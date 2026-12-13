@@ -112,11 +112,16 @@ int main(int argc, char **argv)
         goto exit;
     }
 
+#ifdef NO_BENCHMARKS
+    (void)argc;
+    (void)argv;
+#else
     if ((argc > 1) && (strcmp("nobench", argv[1]) == 0)) {}
     else {
         PRINT_TIMER_HEADER
         kem_bench(KEM_BENCH_SECONDS);
     }
+#endif
 
 exit:
     return (OK == true) ? EXIT_SUCCESS : EXIT_FAILURE;

@@ -1,79 +1,99 @@
-name: Test C implementation
+name: Test C implementation (ephemeral)
 
 on:
   push:
     paths:
       - '.github/workflows/c_ephemeral.yml'
-      - Makefile
-      - 'KAT/**'
-      - 'src/**'
-      - 'tests/**'
+      - 'eFrodoKEM/Makefile'
+      - 'eFrodoKEM/KAT/**'
+      - 'eFrodoKEM/src/**'
+      - 'eFrodoKEM/tests/**'
+      - 'common/**'
   pull_request:
     paths:
       - '.github/workflows/c_ephemeral.yml'
-      - Makefile
-      - 'KAT/**'
-      - 'src/**'
-      - 'tests/**'
+      - 'eFrodoKEM/Makefile'
+      - 'eFrodoKEM/KAT/**'
+      - 'eFrodoKEM/src/**'
+      - 'eFrodoKEM/tests/**'
+      - 'common/**'
 
 jobs:
-  test-basic:
-    runs-on: ubuntu-latest
+  test-native:
+    name: ${{ matrix.cc }} / ${{ matrix.cfg.os }} / ${{ matrix.cfg.arch }} / ${{ matrix.cfg.opt }} / ${{ matrix.cfg.gen }} / openssl=${{ matrix.cfg.openssl }}
+    runs-on: ${{ matrix.cfg.os }}
     strategy:
+      fail-fast: false
       matrix:
-        generation_a: ['AES128', 'SHAKE128']
-        opt_level: ['REFERENCE', 'FAST_GENERIC', 'FAST']
+        cc: ['gcc', 'clang']
+        cfg:
+          - { os: ubuntu-latest,    arch: x64, opt: FAST,         gen: AES128,   openssl: 'TRUE'  }
+          - { os: ubuntu-latest,    arch: x64, opt: FAST,         gen: AES128,   openssl: 'FALSE' }
+          - { os: ubuntu-latest,    arch: x64, opt: FAST,         gen: SHAKE128, openssl: 'FALSE' }
+          - { os: ubuntu-latest,    arch: x64, opt: FAST_GENERIC, gen: AES128,   openssl: 'FALSE' }
+          - { os: ubuntu-latest,    arch: x64, opt: FAST_GENERIC, gen: SHAKE128, openssl: 'FALSE' }
+          - { os: ubuntu-latest,    arch: x64, opt: REFERENCE,    gen: AES128,   openssl: 'FALSE' }
+          - { os: ubuntu-latest,    arch: x64, opt: REFERENCE,    gen: SHAKE128, openssl: 'FALSE' }
+          - { os: ubuntu-latest,    arch: x86, opt: FAST_GENERIC, gen: AES128,   openssl: 'FALSE' }
+          - { os: ubuntu-latest,    arch: x86, opt: FAST_GENERIC, gen: SHAKE128, openssl: 'FALSE' }
+          - { os: ubuntu-24.04-arm, arch: ARM, opt: FAST_GENERIC, gen: AES128,   openssl: 'FALSE' }
+          - { os: ubuntu-24.04-arm, arch: ARM, opt: FAST_GENERIC, gen: SHAKE128, openssl: 'FALSE' }
+    defaults:
+      run:
+        working-directory: eFrodoKEM
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Install dependencies
+      run: |
+        sudo apt-get update
+        if [ "${{ matrix.cc }}" = "clang" ]; then sudo apt-get install -y clang; fi
+        if [ "${{ matrix.cfg.arch }}" = "x86" ]; then sudo apt-get install -y gcc-multilib; fi
+        if [ "${{ matrix.cfg.openssl }}" = "TRUE" ]; then sudo apt-get install -y libssl-dev; fi
     - name: Build
-      env: 
-        GENERATION_A: ${{ matrix.generation_a }}
-        OPT_LEVEL: ${{ matrix.opt_level }}
       run: |
-        cd eFrodoKEM
-        make
-    - name: eFrodo640
+        make CC=${{ matrix.cc }} ARCH=${{ matrix.cfg.arch }} OPT_LEVEL=${{ matrix.cfg.opt }} \
+             GENERATION_A=${{ matrix.cfg.gen }} USE_OPENSSL=${{ matrix.cfg.openssl }} BENCHMARKS=FALSE
+    - name: Functional tests
       run: |
-        cd eFrodoKEM
-        make test640
-    - name: eFrodo976
+        for n in 640 976 1344; do ./efrodo${n}/test_KEM nobench; done
+    - name: KAT tests
       run: |
-        cd eFrodoKEM
-        make test976
-    - name: eFrodo1344
+        S=""; [ "${{ matrix.cfg.gen }}" = "SHAKE128" ] && S="_shake"
+        for n in 640 976 1344; do ./efrodo${n}/PQCtestKAT_kem${S}; done
+  test-emulated:
+    name: ${{ matrix.target.name }} (QEMU) / ${{ matrix.generation_a }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        generation_a: ['AES128', 'SHAKE128']
+        target:
+          - { name: arm32,   arch: ARM,   triple: arm-linux-gnueabihf, qemu: arm   }
+          - { name: ppc32be, arch: PPC,   triple: powerpc-linux-gnu,   qemu: ppc   }
+          - { name: ppc64be, arch: PPC,   triple: powerpc64-linux-gnu, qemu: ppc64 }
+          - { name: s390x,   arch: s390x, triple: s390x-linux-gnu,     qemu: s390x }
+    defaults:
+      run:
+        working-directory: eFrodoKEM
+    env:
+      QEMU_LD_PREFIX: /usr/${{ matrix.target.triple }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Install cross toolchain and QEMU
       run: |
-        cd eFrodoKEM
-        make test1344
-    - name: eFrodo640-AES KATs
-      if: ${{ matrix.generation_a == 'AES128' }}
+        sudo apt-get update
+        sudo apt-get install -y gcc-${{ matrix.target.triple }} qemu-user
+    - name: Build
       run: |
-        cd eFrodoKEM
-        efrodo640/PQCtestKAT_kem
-    - name: eFrodo640-SHAKE KATs
-      if: ${{ matrix.generation_a == 'SHAKE128' }}
+        make CC=${{ matrix.target.triple }}-gcc ARCH=${{ matrix.target.arch }} OPT_LEVEL=FAST_GENERIC \
+             GENERATION_A=${{ matrix.generation_a }} USE_OPENSSL=FALSE MARCH_NATIVE=FALSE BENCHMARKS=FALSE
+    - name: Functional tests
       run: |
-        cd eFrodoKEM
-        efrodo640/PQCtestKAT_kem_shake
-    - name: eFrodo976-AES KATs
-      if: ${{ matrix.generation_a == 'AES128' }}
+        for n in 640 976 1344; do qemu-${{ matrix.target.qemu }} ./efrodo${n}/test_KEM nobench; done
+    - name: KAT tests
       run: |
-        cd eFrodoKEM
-        efrodo976/PQCtestKAT_kem
-    - name: eFrodo976-SHAKE KATs
-      if: ${{ matrix.generation_a == 'SHAKE128' }}
-      run: |
-        cd eFrodoKEM
-        efrodo976/PQCtestKAT_kem_shake
-    - name: eFrodo1344-AES KATs
-      if: ${{ matrix.generation_a == 'AES128' }}
-      run: |
-        cd eFrodoKEM
-        efrodo1344/PQCtestKAT_kem
-    - name: eFrodo1344-SHAKE KATs
-      if: ${{ matrix.generation_a == 'SHAKE128' }}
-      run: |
-        cd eFrodoKEM
-        efrodo1344/PQCtestKAT_kem_shake
+        S=""; [ "${{ matrix.generation_a }}" = "SHAKE128" ] && S="_shake"
+        for n in 640 976 1344; do qemu-${{ matrix.target.qemu }} ./efrodo${n}/PQCtestKAT_kem${S}; done
   test-sanitize:
     runs-on: ubuntu-latest
     strategy:
@@ -87,10 +107,11 @@ jobs:
       env:
         GENERATION_A: ${{ matrix.generation_a }}
         OPT_LEVEL: ${{ matrix.opt_level }}
+        BENCHMARKS: "FALSE"
         EXTRA_CFLAGS: -g3 -fno-omit-frame-pointer -fno-optimize-sibling-calls -fsanitize-address-use-after-scope -fsanitize=${{ matrix.sanitizer }} -fno-sanitize-recover=${{ matrix.sanitizer }}
       run: |
         cd eFrodoKEM
-        make CC=clang-13
+        make CC=clang
     - name: eFrodo640
       run: |
         cd eFrodoKEM
@@ -113,16 +134,17 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Install valgrind
       run: |
-        cd eFrodoKEM
+        sudo apt-get update
         sudo apt-get install -y valgrind
     - name: Build
       env:
         DO_VALGRIND_CHECK: "TRUE"
         GENERATION_A: ${{ matrix.generation_a }}
         OPT_LEVEL: ${{ matrix.opt_level }}
+        BENCHMARKS: "FALSE"
       run: |
         cd eFrodoKEM
-        make CC=clang-13
+        make CC=clang
     - name: eFrodo640
       env: 
         DO_VALGRIND_CHECK: "TRUE"
@@ -141,30 +163,3 @@ jobs:
       run: |
         cd eFrodoKEM
         make test1344
-  test-ppc:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        generation_a: ['AES128', 'SHAKE128']
-        opt_level: ['REFERENCE']
-    steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-    - name: Install Docker and QEMU
-      run: |
-        cd eFrodoKEM
-        sudo apt-get install -y qemu
-    - name: Register qemu-user-static
-      run: |
-        cd eFrodoKEM
-        docker run --rm --privileged multiarch/qemu-user-static:register --reset
-    - name: Run tests in container
-      env:
-        GENERATION_A: ${{ matrix.generation_a }}
-        OPT_LEVEL: ${{ matrix.opt_level }}
-      run: |
-        cd eFrodoKEM
-        docker run --rm -v $PWD:$PWD -w $PWD pqclean/ci-container:unstable-ppc /bin/bash -c "\
-        make ARCH=PPC GENERATION_A=${{ matrix.generation_a }} USE_OPENSSL=FALSE OPT_LEVEL=${{ matrix.opt_level }} && \
-        make test640 && \
-        make test976 && \
-        make test1344"

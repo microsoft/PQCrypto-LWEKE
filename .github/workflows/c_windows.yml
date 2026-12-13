@@ -1,0 +1,57 @@
+name: Test C implementation on Windows
+
+
+on:
+  push:
+    paths:
+      - '.github/workflows/c_windows.yml'
+      - 'FrodoKEM/src/**'
+      - 'FrodoKEM/tests/**'
+      - 'FrodoKEM/VisualStudio/**'
+      - 'eFrodoKEM/src/**'
+      - 'eFrodoKEM/tests/**'
+      - 'eFrodoKEM/VisualStudio/**'
+      - 'common/**'
+  pull_request:
+    paths:
+      - '.github/workflows/c_windows.yml'
+      - 'FrodoKEM/src/**'
+      - 'FrodoKEM/tests/**'
+      - 'FrodoKEM/VisualStudio/**'
+      - 'eFrodoKEM/src/**'
+      - 'eFrodoKEM/tests/**'
+      - 'eFrodoKEM/VisualStudio/**'
+      - 'common/**'
+
+jobs:
+  test-windows:
+    name: ${{ matrix.sln.variant }} / ${{ matrix.configuration }} / ${{ matrix.platform }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sln:
+          - { variant: FrodoKEM,  path: 'FrodoKEM/VisualStudio/frodoKEM.sln'   }
+          - { variant: eFrodoKEM, path: 'eFrodoKEM/VisualStudio/efrodoKEM.sln' }
+        configuration: ['Fast_generic', 'Fast']
+        platform: ['x64', 'x86']
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Build
+      shell: pwsh
+      run: |
+        $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+        $msbuild = & $vswhere -latest -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
+        & $msbuild '${{ matrix.sln.path }}' /m /p:Configuration=${{ matrix.configuration }} /p:Platform=${{ matrix.platform }}
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - name: Functional tests
+      shell: pwsh
+      run: |
+        $root = Split-Path '${{ matrix.sln.path }}'
+        foreach ($n in 640, 976, 1344) {
+          $exe = Get-ChildItem -Path $root -Recurse -Filter "test_KEM$n.exe" |
+                 Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $exe) { Write-Error "test_KEM$n.exe not found"; exit 1 }
+          & $exe.FullName nobench
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
