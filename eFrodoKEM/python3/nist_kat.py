@@ -3,7 +3,7 @@
 # Created by Douglas Stebila
 
 import os
-from frodokem import FrodoKEM
+from efrodokem import FrodoKEM
 
 class NISTKAT(object):
     

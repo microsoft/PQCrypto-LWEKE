@@ -355,7 +355,7 @@ class FrodoKEM(object):
         object) (FrodoKEM specification, Algorithm 3)"""
         n1 = len(C)
         n2 = len(C[0])
-        b = bitstring.BitArray(self.D * n1 * n2)
+        b = bitstring.BitArray(length=self.D * n1 * n2)
         # 1. for i = 0; i < n1; i += 1
         for i in range(n1):
             # 2. for j = 0; j < n2; j += 1
