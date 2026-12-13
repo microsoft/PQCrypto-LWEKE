@@ -324,7 +324,7 @@ class FrodoKEM(object):
                 # 3. tmp = dc(K[i][j]) = round(K[i][j] * 2^B / q) mod 2^B
                 # Note that round is defined (as in FrodoKEM specification, Section 2.1.1) as
                 #     round(x) = floor(x + 1/2)
-                # The native implementation using floating point arithmentic and the round function
+                # The naive implementation using floating point arithmetic and the round function
                 #     tmp = round(K[i][j] * (2 ** self.B) / self.q) % (2 ** self.B)
                 # should not be used because floating point rounding rules are not quite the same
                 # (IEEE 754 rounds ties to even, i.e., half integers round to the closest even number).
@@ -352,7 +352,7 @@ class FrodoKEM(object):
         b = bitstring.BitArray(self.D * n1 * n2)
         # 1. for i = 0; i < n1; i += 1
         for i in range(n1):
-            # for j = 0; j < n2; j += 1
+            # 2. for j = 0; j < n2; j += 1
             for j in range(n2):
                 # 3. Cij = sum_{l=0}^{D-1} c_l * 2^l
                 tmp = C[i][j]
@@ -360,7 +360,7 @@ class FrodoKEM(object):
                 for l in range(self.D):
                     c[l] = tmp % 2
                     tmp >>= 1
-                # 4. for l = 0; l < D; L += 1
+                # 4. for l = 0; l < D; l += 1
                 for l in range(self.D):
                     # 5. b[(i * n2 + j) * D + l] = c[D - 1 - l]
                     b[(i * n2 + j) * self.D + l] = c[self.D - 1 - l]
@@ -506,7 +506,7 @@ class FrodoKEM(object):
         # 1. Choose a uniformly random key mu in {0,1}^len_mu (length in bits)
         mu = self.randombytes(self.len_mu_bytes)
         self.__print_intermediate_value("mu", mu)
-        # 2. pkh = SHAKE(pk, len_pkh)
+        # 2. pkh = SHAKE(pk, len_pkh) (length in bits)
         pkh = self.shake(pk, self.len_pkh_bytes)
         self.__print_intermediate_value("pkh", pkh)
         # 3. seedSE || k = SHAKE(pkh || mu, len_seedSE + len_k) (length in bits)
