@@ -20,6 +20,10 @@ jobs:
     - name: Install prerequisites
       run: |
         pip3 install -r FrodoKEM/python3/requirements.txt
+    - name: Show versions
+      run: |
+        python3 --version
+        pip3 freeze
     - name: Run basic test
       run: |
         cd FrodoKEM/python3

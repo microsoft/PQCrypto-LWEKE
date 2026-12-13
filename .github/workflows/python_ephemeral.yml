@@ -19,7 +19,11 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Install prerequisites
       run: |
-        pip3 install -r FrodoKEM/python3/requirements.txt
+        pip3 install -r eFrodoKEM/python3/requirements.txt
+    - name: Show versions
+      run: |
+        python3 --version
+        pip3 freeze
     - name: Run basic test
       run: |
         cd eFrodoKEM/python3

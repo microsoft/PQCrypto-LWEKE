@@ -1,5 +1,5 @@
-bitstring==5.0.0
-tibs==2.0.2
-cryptography==51.0.1
-cffi==2.1.1
+bitstring==4.3.0
+bitarray==3.0.0
+cryptography==44.0.0
+cffi==1.17.1
 pycparser==2.22

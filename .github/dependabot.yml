@@ -16,6 +16,9 @@ updates:
     groups:
       python:
         patterns: ["*"]
+    ignore:
+      - dependency-name: "bitstring"
+        versions: [">=5"]
     schedule:
       interval: "weekly"
     cooldown:
