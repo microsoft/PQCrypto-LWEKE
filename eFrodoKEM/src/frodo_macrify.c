@@ -29,12 +29,10 @@ int frodo_mul_add_as_plus_e(uint16_t *out, const uint16_t *s, const uint16_t *e,
     int i, j, k;
     ALIGN_HEADER(32) int16_t a_row[4*PARAMS_N] ALIGN_FOOTER(32) = {0};
 
-    for (i = 0; i < (PARAMS_N*PARAMS_NBAR); i += 2) {    
-        *((uint32_t*)&out[i]) = *((uint32_t*)&e[i]);
-    }    
+    memcpy(out, e, PARAMS_N * PARAMS_NBAR * sizeof(uint16_t));
     
 #if defined(USE_AES128_FOR_A)
-    int16_t a_row_temp[4*PARAMS_N] = {0};                       // Take four lines of A at once       
+    ALIGN_HEADER(32) int16_t a_row_temp[4*PARAMS_N] ALIGN_FOOTER(32) = {0};  // Take four lines of A at once       
 #if !defined(USE_OPENSSL)
     uint8_t aes_key_schedule[16*11];
     AES128_load_schedule(seed_A, aes_key_schedule);   
@@ -68,37 +66,40 @@ int frodo_mul_add_as_plus_e(uint16_t *out, const uint16_t *s, const uint16_t *e,
 #elif defined (USE_SHAKE128_FOR_A)       
 #if !defined(USE_AVX2)
     uint8_t seed_A_separated[2 + BYTES_SEED_A];
-    uint16_t* seed_A_origin = (uint16_t*)&seed_A_separated;
     memcpy(&seed_A_separated[2], seed_A, BYTES_SEED_A);
     for (i = 0; i < PARAMS_N; i += 4) {
-        seed_A_origin[0] = UINT16_TO_LE(i + 0);
-        shake128((unsigned char*)(a_row + 0*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
-        seed_A_origin[0] = UINT16_TO_LE(i + 1);
-        shake128((unsigned char*)(a_row + 1*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
-        seed_A_origin[0] = UINT16_TO_LE(i + 2);
-        shake128((unsigned char*)(a_row + 2*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
-        seed_A_origin[0] = UINT16_TO_LE(i + 3);
-        shake128((unsigned char*)(a_row + 3*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+        seed_A_separated[0] = (uint8_t)(i + 0);                 // Row index in little-endian byte order
+        seed_A_separated[1] = (uint8_t)((i + 0) >> 8);
+        shake128((unsigned char*)(a_row + 0 * PARAMS_N), (unsigned long long)(2 * PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+        seed_A_separated[0] = (uint8_t)(i + 1);
+        seed_A_separated[1] = (uint8_t)((i + 1) >> 8);
+        shake128((unsigned char*)(a_row + 1 * PARAMS_N), (unsigned long long)(2 * PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+        seed_A_separated[0] = (uint8_t)(i + 2);
+        seed_A_separated[1] = (uint8_t)((i + 2) >> 8);
+        shake128((unsigned char*)(a_row + 2 * PARAMS_N), (unsigned long long)(2 * PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+        seed_A_separated[0] = (uint8_t)(i + 3);
+        seed_A_separated[1] = (uint8_t)((i + 3) >> 8);
+        shake128((unsigned char*)(a_row + 3 * PARAMS_N), (unsigned long long)(2 * PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
 #else
     uint8_t seed_A_separated_0[2 + BYTES_SEED_A];
     uint8_t seed_A_separated_1[2 + BYTES_SEED_A];
     uint8_t seed_A_separated_2[2 + BYTES_SEED_A];
     uint8_t seed_A_separated_3[2 + BYTES_SEED_A];
-    uint16_t* seed_A_origin_0 = (uint16_t*)&seed_A_separated_0;
-    uint16_t* seed_A_origin_1 = (uint16_t*)&seed_A_separated_1;
-    uint16_t* seed_A_origin_2 = (uint16_t*)&seed_A_separated_2;
-    uint16_t* seed_A_origin_3 = (uint16_t*)&seed_A_separated_3;
     memcpy(&seed_A_separated_0[2], seed_A, BYTES_SEED_A);
     memcpy(&seed_A_separated_1[2], seed_A, BYTES_SEED_A);
     memcpy(&seed_A_separated_2[2], seed_A, BYTES_SEED_A);
     memcpy(&seed_A_separated_3[2], seed_A, BYTES_SEED_A);
     for (i = 0; i < PARAMS_N; i += 4) {
-        seed_A_origin_0[0] = UINT16_TO_LE(i + 0);
-        seed_A_origin_1[0] = UINT16_TO_LE(i + 1);
-        seed_A_origin_2[0] = UINT16_TO_LE(i + 2);
-        seed_A_origin_3[0] = UINT16_TO_LE(i + 3);
-        shake128_4x((unsigned char*)(a_row), (unsigned char*)(a_row + PARAMS_N), (unsigned char*)(a_row + 2*PARAMS_N), (unsigned char*)(a_row + 3*PARAMS_N), 
-                    (unsigned long long)(2*PARAMS_N), seed_A_separated_0, seed_A_separated_1, seed_A_separated_2, seed_A_separated_3, 2 + BYTES_SEED_A);
+        seed_A_separated_0[0] = (uint8_t)(i + 0);               // Row indices in little-endian byte order
+        seed_A_separated_0[1] = (uint8_t)((i + 0) >> 8);
+        seed_A_separated_1[0] = (uint8_t)(i + 1);
+        seed_A_separated_1[1] = (uint8_t)((i + 1) >> 8);
+        seed_A_separated_2[0] = (uint8_t)(i + 2);
+        seed_A_separated_2[1] = (uint8_t)((i + 2) >> 8);
+        seed_A_separated_3[0] = (uint8_t)(i + 3);
+        seed_A_separated_3[1] = (uint8_t)((i + 3) >> 8);
+        shake128_4x((unsigned char*)(a_row), (unsigned char*)(a_row + PARAMS_N), (unsigned char*)(a_row + 2 * PARAMS_N), (unsigned char*)(a_row + 3 * PARAMS_N),
+            (unsigned long long)(2 * PARAMS_N), seed_A_separated_0, seed_A_separated_1, seed_A_separated_2, seed_A_separated_3, 2 + BYTES_SEED_A);
 #endif
 #endif
         for (k = 0; k < 4 * PARAMS_N; k++) {
@@ -178,61 +179,55 @@ int frodo_mul_add_sa_plus_e(uint16_t *out, const uint16_t *s, uint16_t *e, const
 #elif defined (USE_SHAKE128_FOR_A)  // SHAKE128
 #if !defined(USE_AVX2)
     uint8_t seed_A_separated[2 + BYTES_SEED_A];
-    uint16_t* seed_A_origin = (uint16_t*)&seed_A_separated;
     memcpy(&seed_A_separated[2], seed_A, BYTES_SEED_A);
 
     // Start matrix multiplication
-    for (i = 0; i < PARAMS_N; i+=8) {
-        seed_A_origin[0] = UINT16_TO_LE(i + 0);
-        shake128((unsigned char*)(A + 0*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
-        seed_A_origin[0] = UINT16_TO_LE(i + 1);
-        shake128((unsigned char*)(A + 1*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
-        seed_A_origin[0] = UINT16_TO_LE(i + 2);
-        shake128((unsigned char*)(A + 2*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
-        seed_A_origin[0] = UINT16_TO_LE(i + 3);
-        shake128((unsigned char*)(A + 3*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
-        seed_A_origin[0] = UINT16_TO_LE(i + 4);
-        shake128((unsigned char*)(A + 4*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
-        seed_A_origin[0] = UINT16_TO_LE(i + 5);
-        shake128((unsigned char*)(A + 5*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
-        seed_A_origin[0] = UINT16_TO_LE(i + 6);
-        shake128((unsigned char*)(A + 6*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
-        seed_A_origin[0] = UINT16_TO_LE(i + 7);
-        shake128((unsigned char*)(A + 7*PARAMS_N), (unsigned long long)(2*PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A); 
+    for (i = 0; i < PARAMS_N; i += 8) {
+        for (q = 0; q < 8; q++) {                               // Generate 8 rows of A, row index in little-endian byte order
+            seed_A_separated[0] = (uint8_t)(i + q);
+            seed_A_separated[1] = (uint8_t)((i + q) >> 8);
+            shake128((unsigned char*)(A + q * PARAMS_N), (unsigned long long)(2 * PARAMS_N), seed_A_separated, 2 + BYTES_SEED_A);
+        }
 #else  // Using vector intrinsics
     uint8_t seed_A_separated_0[2 + BYTES_SEED_A];
     uint8_t seed_A_separated_1[2 + BYTES_SEED_A];
     uint8_t seed_A_separated_2[2 + BYTES_SEED_A];
     uint8_t seed_A_separated_3[2 + BYTES_SEED_A];
-    uint16_t *seed_A_origin_0 = (uint16_t*)&seed_A_separated_0;
-    uint16_t *seed_A_origin_1 = (uint16_t*)&seed_A_separated_1;
-    uint16_t *seed_A_origin_2 = (uint16_t*)&seed_A_separated_2;
-    uint16_t *seed_A_origin_3 = (uint16_t*)&seed_A_separated_3;
     memcpy(&seed_A_separated_0[2], seed_A, BYTES_SEED_A);
     memcpy(&seed_A_separated_1[2], seed_A, BYTES_SEED_A);
     memcpy(&seed_A_separated_2[2], seed_A, BYTES_SEED_A);
     memcpy(&seed_A_separated_3[2], seed_A, BYTES_SEED_A);
 
     // Start matrix multiplication
-    for (i = 0; i < PARAMS_N; i+=8) {
+    for (i = 0; i < PARAMS_N; i += 8) {
         // Generate hash output
         // First 4 rows
-        seed_A_origin_0[0] = UINT16_TO_LE(i + 0);
-        seed_A_origin_1[0] = UINT16_TO_LE(i + 1);
-        seed_A_origin_2[0] = UINT16_TO_LE(i + 2);
-        seed_A_origin_3[0] = UINT16_TO_LE(i + 3);
-        shake128_4x((unsigned char*)(A + 0*PARAMS_N), (unsigned char*)(A + 1*PARAMS_N), (unsigned char*)(A + 2*PARAMS_N), (unsigned char*)(A + 3*PARAMS_N),
-                    (unsigned long long)(2*PARAMS_N), seed_A_separated_0, seed_A_separated_1, seed_A_separated_2, seed_A_separated_3, 2 + BYTES_SEED_A);
+        seed_A_separated_0[0] = (uint8_t)(i + 0);               // Row indices in little-endian byte order
+        seed_A_separated_0[1] = (uint8_t)((i + 0) >> 8);
+        seed_A_separated_1[0] = (uint8_t)(i + 1);
+        seed_A_separated_1[1] = (uint8_t)((i + 1) >> 8);
+        seed_A_separated_2[0] = (uint8_t)(i + 2);
+        seed_A_separated_2[1] = (uint8_t)((i + 2) >> 8);
+        seed_A_separated_3[0] = (uint8_t)(i + 3);
+        seed_A_separated_3[1] = (uint8_t)((i + 3) >> 8);
+        shake128_4x((unsigned char*)(A + 0 * PARAMS_N), (unsigned char*)(A + 1 * PARAMS_N), (unsigned char*)(A + 2 * PARAMS_N), (unsigned char*)(A + 3 * PARAMS_N),
+            (unsigned long long)(2 * PARAMS_N), seed_A_separated_0, seed_A_separated_1, seed_A_separated_2, seed_A_separated_3, 2 + BYTES_SEED_A);
         // Second 4 rows
-        seed_A_origin_0[0] = UINT16_TO_LE(i + 4);
-        seed_A_origin_1[0] = UINT16_TO_LE(i + 5);
-        seed_A_origin_2[0] = UINT16_TO_LE(i + 6);
-        seed_A_origin_3[0] = UINT16_TO_LE(i + 7);
-        shake128_4x((unsigned char*)(A + 4*PARAMS_N), (unsigned char*)(A + 5*PARAMS_N), (unsigned char*)(A + 6*PARAMS_N), (unsigned char*)(A + 7*PARAMS_N),
-                    (unsigned long long)(2*PARAMS_N), seed_A_separated_0, seed_A_separated_1, seed_A_separated_2, seed_A_separated_3, 2 + BYTES_SEED_A);
+        seed_A_separated_0[0] = (uint8_t)(i + 4);
+        seed_A_separated_0[1] = (uint8_t)((i + 4) >> 8);
+        seed_A_separated_1[0] = (uint8_t)(i + 5);
+        seed_A_separated_1[1] = (uint8_t)((i + 5) >> 8);
+        seed_A_separated_2[0] = (uint8_t)(i + 6);
+        seed_A_separated_2[1] = (uint8_t)((i + 6) >> 8);
+        seed_A_separated_3[0] = (uint8_t)(i + 7);
+        seed_A_separated_3[1] = (uint8_t)((i + 7) >> 8);
+        shake128_4x((unsigned char*)(A + 4 * PARAMS_N), (unsigned char*)(A + 5 * PARAMS_N), (unsigned char*)(A + 6 * PARAMS_N), (unsigned char*)(A + 7 * PARAMS_N),
+            (unsigned long long)(2 * PARAMS_N), seed_A_separated_0, seed_A_separated_1, seed_A_separated_2, seed_A_separated_3, 2 + BYTES_SEED_A);
 #endif
 #endif
-
+        for (q = 0; q < 8 * PARAMS_N; q++) {
+            A[q] = LE_TO_UINT16(A[q]);
+        }
 #if !defined(USE_AVX2)
         for (j = 0; j < PARAMS_NBAR; j++) {
             uint16_t sum = 0;

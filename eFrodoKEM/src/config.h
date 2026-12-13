@@ -102,14 +102,26 @@
 
 
 // Configuration for endianness
-#if (TARGET == TARGET_PPC || TARGET == TARGET_S390X) || (defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__))
+#if defined(__BYTE_ORDER__)
+    #if (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
+        #define FRODO_BIG_ENDIAN
+    #elif (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
+        #define FRODO_LITTLE_ENDIAN
+    #endif
+#elif (TARGET == TARGET_PPC || TARGET == TARGET_S390X)
+    #define FRODO_BIG_ENDIAN
+#elif (TARGET == TARGET_x86 || TARGET == TARGET_AMD64)
+    #define FRODO_LITTLE_ENDIAN
+#endif
+
+#if defined(FRODO_BIG_ENDIAN)
     #define LE_TO_UINT16(n) (((((unsigned short)(n) & 0xFF)) << 8) | (((unsigned short)(n) & 0xFF00) >> 8))
     #define UINT16_TO_LE(n) (((((unsigned short)(n) & 0xFF)) << 8) | (((unsigned short)(n) & 0xFF00) >> 8))
-#elif (TARGET == TARGET_x86 || TARGET == TARGET_AMD64) || (defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__))
+#elif defined(FRODO_LITTLE_ENDIAN)
     #define LE_TO_UINT16(n) (n)
     #define UINT16_TO_LE(n) (n)
 #else
-    #define LE_TO_UINT16(n) (((uint8_t *) &(n))[0] | (((uint8_t *) &(n))[1] << 8))
+    #define LE_TO_UINT16(n) ((uint16_t)(((uint8_t *) &(n))[0] | (((uint8_t *) &(n))[1] << 8)))
     static inline uint16_t UINT16_TO_LE(const uint16_t x) {
         uint16_t y;
         uint8_t *z = (uint8_t *) &y;
