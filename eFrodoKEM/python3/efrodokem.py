@@ -324,14 +324,14 @@ class FrodoKEM(object):
                 # 3. tmp = dc(K[i][j]) = round(K[i][j] * 2^B / q) mod 2^B
                 # Note that round is defined (as in FrodoKEM specification, Section 2.1.1) as
                 #     round(x) = floor(x + 1/2)
-                # The native implementation using floating point arithmentic and the round function
+                # The naive implementation using floating point arithmetic and the round function
                 #     tmp = round(K[i][j] * (2 ** self.B) / self.q) % (2 ** self.B)
                 # should not be used because floating point rounding rules are not quite the same
                 # (IEEE 754 rounds ties to even, i.e., half integers round to the closest even number).
                 # Either of the following two lines produce correct results.
                 #     3.a) tmp = floor(K[i][j] * 2^B / q + 0.5) mod 2^B
                 tmp = math.floor(K[i][j] * (2 ** self.B) / self.q + 0.5) % (2 ** self.B)
-                #     3.b) tmp = (((K[i][j] << 2^B) + 2^(D-1)) >> D) mod 2^B, where q = 2^D
+                #     3.b) tmp = (((K[i][j] << B) + 2^(D-1)) >> D) mod 2^B, where q = 2^D
                 #tmp = (((K[i][j] << self.B) + 2 ** (self.D - 1)) >> self.D) % (2 ** self.B)
                 # 4. tmp' = sum_{l=0}^{B-1} tmp_l * 2^l
                 tmpbits = [0 for l in range(self.B)]
@@ -352,7 +352,7 @@ class FrodoKEM(object):
         b = bitstring.BitArray(self.D * n1 * n2)
         # 1. for i = 0; i < n1; i += 1
         for i in range(n1):
-            # for j = 0; j < n2; j += 1
+            # 2. for j = 0; j < n2; j += 1
             for j in range(n2):
                 # 3. Cij = sum_{l=0}^{D-1} c_l * 2^l
                 tmp = C[i][j]
@@ -360,7 +360,7 @@ class FrodoKEM(object):
                 for l in range(self.D):
                     c[l] = tmp % 2
                     tmp >>= 1
-                # 4. for l = 0; l < D; L += 1
+                # 4. for l = 0; l < D; l += 1
                 for l in range(self.D):
                     # 5. b[(i * n2 + j) * D + l] = c[D - 1 - l]
                     b[(i * n2 + j) * self.D + l] = c[self.D - 1 - l]
@@ -506,7 +506,7 @@ class FrodoKEM(object):
         # 1. Choose a uniformly random key mu in {0,1}^len_mu (length in bits)
         mu = self.randombytes(self.len_mu_bytes)
         self.__print_intermediate_value("mu", mu)
-        # 2. pkh = SHAKE(pk, len_pkh)
+        # 2. pkh = SHAKE(pk, len_pkh) (length in bits)
         pkh = self.shake(pk, self.len_pkh_bytes)
         self.__print_intermediate_value("pkh", pkh)
         # 3. seedSE || k = SHAKE(pkh || mu, len_seedSE + len_k) (length in bits)
@@ -515,8 +515,8 @@ class FrodoKEM(object):
         self.__print_intermediate_value("seedSE", seedSE)
         k = seedSE_k[self.len_seedSE_bytes:self.len_seedSE_bytes + self.len_k_bytes]
         self.__print_intermediate_value("k", k)
-        # 4. r = SHAKE(0x96 || seedSE, 2*mbar*n + mbar*nbar*len_chi) (length in bits)
-        rbytes = self.shake(bytes(b'\x96') + seedSE, (2 * self.mbar * self.n + self.mbar * self.mbar) * self.len_chi_bytes)
+        # 4. r = SHAKE(0x96 || seedSE, (2*mbar*n + mbar*nbar)*len_chi) (length in bits)
+        rbytes = self.shake(bytes(b'\x96') + seedSE, (2 * self.mbar * self.n + self.mbar * self.nbar) * self.len_chi_bytes)
         r = [struct.unpack_from('<H', rbytes, 2*i)[0] for i in range(2 * self.mbar * self.n + self.mbar * self.nbar)]
         self.__print_intermediate_value("r", r)
         # 5. S' = Frodo.SampleMatrix(r[0 .. mbar*n-1], mbar, n)
@@ -611,8 +611,8 @@ class FrodoKEM(object):
         self.__print_intermediate_value("seedSE'", seedSEprime)
         kprime = seedSEprime_kprime[self.len_seedSE_bytes:self.len_seedSE_bytes + self.len_k_bytes]
         self.__print_intermediate_value("k'", kprime)
-        # 7. r = SHAKE(0x96 || seedSE', 2*mbar*n + mbar*nbar*len_chi) (length in bits)
-        rbytes = self.shake(bytes(b'\x96') + seedSEprime, (2 * self.mbar * self.n + self.mbar * self.mbar) * self.len_chi_bytes)
+        # 7. r = SHAKE(0x96 || seedSE', (2*mbar*n + mbar*nbar)*len_chi) (length in bits)
+        rbytes = self.shake(bytes(b'\x96') + seedSEprime, (2 * self.mbar * self.n + self.mbar * self.nbar) * self.len_chi_bytes)
         r = [struct.unpack_from('<H', rbytes, 2*i)[0] for i in range(2 * self.mbar * self.n + self.mbar * self.nbar)]
         self.__print_intermediate_value("r", r)
         # 8. S' = Frodo.SampleMatrix(r[0 .. mbar*n-1], mbar, n)
@@ -626,7 +626,7 @@ class FrodoKEM(object):
         # 11. B'' = S' A + E'
         Bprimeprime = self.__matrix_add(self.__matrix_mul(Sprime, A), Eprime)
         self.__print_intermediate_value("B''", Bprimeprime)
-        # 12. E'' = Frodo.SampleMatrix(r[2*mbar*n .. 2*mbar*n + mbar*nbar-1], mbar, n)
+        # 12. E'' = Frodo.SampleMatrix(r[2*mbar*n .. 2*mbar*n + mbar*nbar-1], mbar, nbar)
         Eprimeprime = self.sample_matrix(r[2 * self.mbar * self.n : 2 * self.mbar * self.n + self.mbar * self.nbar], self.mbar, self.nbar)
         self.__print_intermediate_value("E''", Eprimeprime)
         # 13. B = Frodo.Unpack(b, n, nbar)
