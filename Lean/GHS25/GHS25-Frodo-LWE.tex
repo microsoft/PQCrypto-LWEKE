@@ -1,0 +1,201 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,left=21mm,right=21mm,top=23mm,bottom=23mm,headheight=24pt,headsep=12pt,footskip=31pt]{geometry}
+\usepackage{amsmath,fontspec,unicode-math}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,array,fancyhdr}
+\usepackage{hyperref}
+\setmainfont{Latin Modern Roman}
+\setsansfont{IBM Plex Sans}
+\setmonofont{Latin Modern Mono}[Scale=MatchLowercase]
+\setmathfont{Latin Modern Math}
+\definecolor{ink}{HTML}{162D43}
+\definecolor{plain}{HTML}{1B2834}
+\definecolor{teal}{HTML}{006C66}
+\definecolor{shade}{HTML}{E5F3EF}
+\definecolor{muted}{HTML}{435B70}
+\definecolor{line}{HTML}{AFBFC9}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=teal,
+ pdftitle={Quantum GHS25 on FrodoPKE},
+ pdfsubject={Multi-target reductions to decision LWE}}
+\pagestyle{fancy}\fancyhf{}
+\newcommand{\running}[1]{{\sffamily\fontsize{9.1}{11}\selectfont\color{muted}#1}}
+\fancyhead[L]{\running{\bfseries FRODOPKE\hspace{.8em}\textcolor{teal}{/}\hspace{.8em}GHS25 IN THE QROM}}
+\fancyhead[R]{\running{\pagetopic}}
+\fancyfoot[L]{\running{Lean 4.36.0\enspace\textcolor{line}{/}\enspace Quantum CCA security with explicit rejection}}
+\fancyfoot[R]{\running{\textbf{\thepage}\enspace/\enspace 4}}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{line}\leaders\hrule height .55pt\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.5pt}
+\setlength{\emergencystretch}{1.4em}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{5pt}
+\newcommand{\heading}[1]{{\sffamily\bfseries\color{ink}\fontsize{23}{26}\selectfont #1\par}\vspace{1pt}}
+\newcommand{\subhead}[1]{\par\addvspace{10pt}{\sffamily\bfseries\color{ink}\fontsize{14.2}{17}\selectfont #1\par}\nobreak}
+\newcommand{\proofs}[1]{\par\nobreak{\fontsize{9.2}{11.5}\selectfont\color{muted}\sffamily Lean\enspace\textcolor{teal}{/}\enspace\texttt{#1}\par}}
+\newcommand{\ghs}{https://d1kjwivbowugqa.cloudfront.net/files/research/papers/CIC-GlaHovSte26.pdf}
+\newcommand{\frodo}{https://d1kjwivbowugqa.cloudfront.net/files/research/papers/CIC-GLNPSV25.pdf}
+
+\newcommand{\pagetopic}{Multi-target reduction}
+\newcommand{\bookmarkhere}[2]{\hypertarget{#1}{}\pdfbookmark[1]{#2}{bm#1}}
+\newcommand{\startpage}[3]{\clearpage\renewcommand{\pagetopic}{#2}\bookmarkhere{#1}{#3}\heading{#3}}
+\newcommand{\jump}[2]{\hyperlink{#1}{#2}}
+\newcommand{\hh}[1]{{\sffamily\bfseries\color{ink}#1}}
+\newcommand{\ts}[1]{{\sffamily\fontsize{9.6}{11.5}\selectfont #1}}
+\newcommand{\lead}[1]{{\sffamily\bfseries\color{teal}#1}\enspace}
+\newcommand{\panel}[1]{\par\addvspace{5pt}\begingroup\setlength{\fboxsep}{9pt}%
+\noindent\colorbox{shade}{\parbox{\dimexpr\linewidth-18pt\relax}{\color{ink}#1}}\par\endgroup\addvspace{3pt}}
+\newcommand{\note}[1]{\par{\color{muted}\sffamily\fontsize{9.55}{12.2}\selectfont #1\par}}
+\newcommand{\smallhead}[1]{\par\addvspace{7pt}{\sffamily\bfseries\color{ink}\fontsize{12.2}{14.6}\selectfont #1\par}\nobreak}
+\newcommand{\ecol}{e_{\rm col}}
+\newcommand{\erow}{e_{\rm row}}
+\newcommand{\CC}{\mathcal C}
+\newcommand{\Adv}{\operatorname{Adv}}
+\newcommand{\nf}{\mathsf{nf\text{-}DLWE}}
+\newcommand{\once}{\mathrm{once}}
+\newcommand{\amp}{\mathrm{amp}}
+\newcommand{\qrev}{q_{\rm rev}}
+\newcommand{\U}{n_u}
+\newcommand{\V}{n_c}
+\newcommand{\topgap}{\vspace{2pt}}
+\begin{document}
+\color{plain}
+\bookmarkhere{first}{Quantum GHS25 on FrodoPKE}
+\heading{Quantum GHS25 on FrodoPKE}
+In the quantum random oracle model (QROM), we analyze the \href{\ghs\#page=11}{Glabush, Hövelmanns and Stebila transform (GHS25)} with explicit rejection. Let $G$ and $H$ be independent random oracles. Given a public key $\mathit{pk}$, random message $m$ and salt $t$, FrodoPKE encrypts $m$ with coins $G(\mathit{pk},m,t)$ to obtain $c$. Encapsulation returns the ciphertext $(c,t)$ and key $H(\mathit{pk},m,c,t)$. Rejection returns $\bot$. We measure advantage by $|\Pr[\mathrm{win}]-1/2|$.
+
+\panel{Let $\U$ count users, $\V$ challenges per user and $N=\U\V$. Reusing a public key saves a factor of $\V$ on the column coefficient alone. The row coefficient remains linear in $N$.}
+
+\subhead{Two learning with errors (LWE) tests}
+Let $n$ be the Frodo dimension, $q$ the modulus and $\chi$ the coefficient law modulo $q$. For a uniform matrix $X$ with $n$ columns, a normal-form LWE test distinguishes $(X,Xs+e)$ from $(X,y)$. The secret $s$ and error $e$ have independent coordinates drawn from $\chi$, and $y$ is uniform and independent of $X$. Write $\ecol$ and $\erow$ for the absolute differences in acceptance probability of the two resulting tests.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\hh{Part replaced}&\hh{Samples per test}&\hh{One target}&\hh{All targets}\\
+\midrule
+Public-key columns & $n$ & $8\ecol$ & $8\U\ecol$\\
+Ciphertext rows & $n+8$ & $8\erow$ & $8N\erow$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+For independent uniform public matrices and fresh noise, the adversary can choose two message vectors after seeing all public keys. The same hidden bit selects a side in every slot. The final test can be quantum.
+\[
+ \Adv^{\rm IND\text{-}CPA}_{\rm PKE} \ \le\ \CC
+ \quad\text{where}\quad \CC=8\U\ecol+8N\erow .
+\]
+A hybrid over $N$ single targets would charge $8N$ for each test.
+\subhead{Why the counts differ}
+A user samples a secret matrix $\mathbf S$ and error matrix $\mathbf E$, both of size $n\times 8$. The public key contains a uniform $n\times n$ matrix $A$ and $B=A\mathbf S+\mathbf E$. The first hybrid embeds one LWE instance in a column and generates all that user's ciphertexts under the resulting public key.
+
+For each ciphertext, draw fresh matrices $S',E',E''$. Before encoding the message, its two blocks are $S'A+E'$ and $S'B+E''$. After replacing $B$, the concatenated matrix $[A\mid B]$ is uniform. Each of the eight rows gives a new LWE instance with $n+8$ samples. The proof chooses the user, slot when needed, and position uniformly, then telescopes the signed gaps before taking absolute values.
+
+\smallhead{How much does this save overall?}
+If both decision gaps have a common bound $e$ at comparable resources, the generic estimate is $16Ne$ and the grouped estimate is $8(\U+N)e$. The improvement factor is $2\V/(1+\V)<2$. Whether the row loss can be made sublinear in $N$ remains open here.
+\proofs{block\_identity \quad left\_right\_to\_lwe \quad one\_target}
+\note{This extends the uniform-matrix argument in \href{\frodo\#page=39}{FrodoKEM, Theorem 3}. The direct monitor bound on \jump{cca}{page 2} is a separate improvement.}
+\startpage{cca}{The CCA bound}{From chosen ciphertexts to LWE}
+The adversary can query $G$ and $H$ in superposition. Challenges and decapsulations are classical. A user cannot submit its own issued ciphertext and salt for decapsulation. Both models on \jump{seeds}{page 3} assume independent uniform public matrices.
+
+\subhead{Parameters and costs}
+Write $M,S,R$ for the numbers of messages, salts and possible encryption coins. Assume $\U,\V\ge1$, $N\le MS$ and $R\ge4$. Let $q_G,q_H,q_D$ bound calls to $G,H$ and decapsulation. The reversible simulation has $\qrev$ query slots per forward pass. Define
+\[
+ r=q_G+q_H+q_D,\qquad \qrev=2r,\qquad \tau=1+\binom N2/S .
+\]
+Choose an integer $L\ge1$ with $L^2\ge 2\qrev$. The monitor records whether the simulation queries a candidate message at its public key and salt. The ordinary test runs once. The amplified test chooses $j$ uniformly from $0,\ldots,L-1$ and runs $j$ amplitude-amplification iterations. It uses $2j+1$ passes, counting inverses. For mode $m$ let $a_m$ be its multiplier and $K_m$ its mean squared pass count.
+\[
+ (a_{\once},K_{\once})=(\qrev,1),\qquad
+ (a_{\amp},K_{\amp})=\left(2,\frac{4L^2-1}{3}\right).
+\]
+Let $\CC_m=8\U e_{\rm col,m}+8N e_{\rm row,m}$ use the decision tests induced by that monitor. Let $\delta$ bound the expected worst decryption failure over users and messages, and $\epsilon$ bound the largest probability of any ciphertext for a fixed key and message on good keys. Let $\kappa$ bound the probability of a public-key collision, $\beta$ bound the probability of a bad key vector, and $\eta_m$ be the cost of replacing seeded noise. Page 3 gives these quantities. Define
+\begin{align*}
+ \Delta &= \sqrt{N\left(\frac5R+\frac{4r}{MS-N+1}\right)}
+                     +\frac{\binom N2}{2MS},\\
+ \Phi &= \left(2q_G\sqrt{2\delta}+2q_D(1+\sqrt{\tau})\sqrt{\epsilon}\right)^2,\\
+ Z &=8\left(q_G\sqrt{q_D}+q_D(\tau+2\sqrt2)\right)\sqrt{\epsilon}.
+\end{align*}
+\panel{\hh{GHS25 win bias under the hypotheses on page 3}\vspace{-2pt}
+\[
+\begin{aligned}
+ \Adv_{\rm KEM}^{\rm IND\text{-}CCA}
+ &\le \Delta+\Phi+Z+\frac{\kappa+\beta}{2}\\[-1pt]
+ &\quad+\min_{m\in\{\once,\amp\}}a_m
+    \left(\CC_m+\frac{8K_m\qrev\tau}{M}+\eta_m\right).
+\end{aligned}
+\]}
+\smallhead{Where the factor of two comes from}
+Apply the hybrid to the probability that the monitor accepts when its candidate is encrypted. After replacement the ciphertext is independent of the candidate, so guessing costs at most $8K_m\qrev\tau/M$. Passing through PKE win bias first would cost twice that bias to control a difference of acceptance probabilities. The direct proof changes the LWE multiplier from $2a_m$ to $a_m$. To report doubled KEM bias, double the entire right-hand side.
+\note{Compare \href{\ghs\#page=17}{GHS25 Theorem 5} on decapsulation and \href{\ghs\#page=19}{Theorem 6} on the reduction to encryption. The factor of two compares two ways of composing the Lean bounds, using the same win-bias convention.}
+\proofs{event\_correctness\_user\_counted \quad detect \quad seed\_detect \quad frodo\_seeded}
+\startpage{seeds}{Noise and correctness}{When Frodo expands short seeds}
+For each parameter set, let $\delta_1$ be the certified single-key failure bound. Let $p$ bound the probability of the most likely value of one sampled coefficient. Define $\rho=p^{8(n+8)}$. The proof uses the Frodo word sampler and the symbol encoder and decoder.
+\begin{center}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+\hh{Profile} &\hh{Modulus $q$}&\hh{Failure $\delta_1$}&\hh{Cap $p$}&\hh{Fresh cap $\rho$}\\
+\midrule
+Frodo-640  & $2^{15}$ & $2^{-138.7}$ & $1/4$ & $2^{-10368}$\\
+Frodo-976  & $2^{16}$ & $2^{-199.6}$ & $1/4$ & $2^{-15744}$\\
+Frodo-1344 & $2^{16}$ & $2^{-252.5}$ & $1/2$ & $2^{-10816}$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\lead{Both models.} Take $\delta=\U\delta_1$ and $\kappa=\binom{\U}{2}/q^{n^2}$. A public-key collision requires equal public matrices. With fixed noise buffers, translating a message by an encoded symbol translates the decoded value by the same symbol. The error event is therefore identical for every message. Averaging one key and one encryption suffices for each user, even when other users reuse seeds. The failure cost $\Phi$ is concave in $\delta$, so we can average before applying it.
+
+\subhead{Independent words}
+A full encryption tape has $16n+64$ independent 16-bit words. Use $R=2^{16(16n+64)}$, $\epsilon=\rho$, and $\beta=\eta_m=0$. Once $S'$ is fixed, a particular ciphertext requires prescribed values for all $8(n+8)$ entries of $E'$ and $E''$. This gives the exponent in $\rho$.
+
+\subhead{A shared ideal expansion table}
+Let $I$ and $R$ count key-generation and encryption noise seeds. One random table maps each tagged seed to uniform raw words. Distinct tags separate the two uses even when seed strings coincide. The proof bounds the average of the absolute per-table biases, which also bounds the bias of the averaged game. Each LWE test draws a single independent table per run. Its decision gap takes the absolute value after averaging.
+
+\lead{Spread.} Two distinct seeds produce the same unencoded ciphertext with probability at most $\rho$ over the encryption table for a fixed key. Adding the same encoded message preserves equality. Except on a set of key vectors of probability at most $\beta$, the seed map is injective for every user. Thus
+\[
+ \epsilon=1/R,\qquad \beta=\U\binom R2\rho .
+\]
+\lead{Coherent access.} Let $b$ bound table queries in one reversible monitor pass, in either direction, at fixed classical inputs. For either mode use
+\[
+ \eta_m=\frac{\binom{\U}2}{I}+\frac{\binom N2}{R}
+          +4K_m b^2\max\!\left\{\frac{\U}{I},\frac{N}{R}\right\}.
+\]
+The first two terms charge repeated honest seeds. For distinct addresses, planting fresh words at the hidden seeds reproduces the shared-table experiment exactly. The last term bounds detection through quantum queries.
+\smallhead{Why coherent access costs a quadratic term}
+Let $\lambda=\max\{\U/I,N/R\}$. Each fixed address is changed with probability at most $\lambda$. After $Q$ calls, Lean bounds the expected squared state displacement by $4Q^2\lambda$ and its mean projection along any fixed unit vector by $2Q^2\lambda$ in absolute value. Expanding the acceptance probability around the unchanged state bounds the signed average change by $4Q^2\lambda$. Averaging $Q^2$ gives $K_m b^2$.
+\proofs{profile\_failure \quad seeded\_failure \quad badKeys\_mean \quad short\_to\_fresh \quad onePass.mixed}
+\startpage{scope}{Worked example and scope}{Frodo-640 with many challenges}
+Take Frodo-640 with $\U=2^{32}$ users and $\V=2^{64}$ challenges per user. Then $N=2^{96}$. The message has 128 bits. The salt and each noise seed have 256 bits, so $M=2^{128}$ and $S=I=R=2^{256}$. Set $q_G=q_H=q_D=2^{40}$. The smallest allowed amplification length is $L=3\,632\,374$, for at most $7\,264\,747$ passes.
+\panel{\hh{Amplified LWE contribution}\par
+For this example $2\CC_{\amp}=2^{36}e_{\rm col,\amp}+2^{100}e_{\rm row,\amp}$. With only one user and one challenge the corresponding coefficients are both $16$. The large gap between $2^{36}$ and $2^{100}$ comes from reusing a key across $2^{64}$ ciphertexts.}
+
+\subhead{Illustrative additive costs}
+Assume a one-pass budget $b=2^{40}$ for this calculation. This is a separate input, even though it has the same numerical value as $q_G$. Each entry is $-\log_2$ of a contribution to \emph{win bias}, after its multiplier. Larger values are better. These are rounded evaluations of the formulas.
+\begin{center}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+\hh{Contribution} & \hh{One pass} & \hh{Amplified}\\
+\midrule
+Correctness and spread $\Phi$ & 23.70 & 23.70\\
+Simulation cost $Z$ & 65.00 & 65.00\\
+Oracle and salt loss $\Delta$ & 78.84 & 78.84\\
+Guessing an independent candidate & 39.83 & 37.42\\
+Repeated seeds & 22.42 & 64.00\\
+Coherent table queries & 35.42 & 33.00\\
+\midrule
+\hh{Total excluding LWE terms} & \hh{21.92} & \hh{23.70}\\
+\bottomrule
+\end{tabular*}
+\end{center}
+In one pass, repeated seeds dominate. With amplification, the leading term is $\Phi$. Both $\kappa/2$ and $\beta/2$ are below $2^{-9800}$. For a single user and one challenge the totals are $39.83$ and $37.42$, respectively. A security estimate also needs both decision gaps at their respective costs.
+
+\smallhead{Optional change of secret distribution}
+For any positive integer $k$, use uniform-secret LWE with $2n+k$ and $2n+8+k$ samples and the same error law. Multiply the weighted decision terms by at most $1/(1-2^{-k})$. A failed rank test has the same probability in both worlds. At $k=8$ the factor is at most $256/255$ with no additive rank loss.
+
+\smallhead{What remains to be verified}
+The seeded theorem assumes a reversible $b$-query circuit giving the same acceptance probability as the one-pass monitor for every table at fixed classical inputs. The budget includes table calls made by the simulator. Lean derives every amplified cost from that one certificate. The bounds on $G,H$ and decapsulation alone do not supply it. Both theorems leave the public matrix uniform. A short public matrix seed, concrete SHAKE or AES, implicit rejection and a gate-level runtime bound are outside these results.
+\note{Run \texttt{python3 Lean/GHS25/example.py} from the repository root to reproduce the table. The numerical evaluation is separate from the Lean proof.}
+\proofs{frodo\_fresh \quad frodo\_seeded \quad decisionCost\_to\_uniform \quad Audit.lean}
+\end{document}

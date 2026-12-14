@@ -34,6 +34,7 @@ The library was developed by the [FrodoKEM team](https://frodokem.org/#team) and
 * [`eFrodoKEM` folder](eFrodoKEM/): C and Python3 implementations of eFrodoKEM.
 * [`estimates` folder](estimates/): cryptanalysis estimates of FrodoKEM reported in [3].
 * [`FrodoKEM` folder](FrodoKEM/): C and Python3 implementations of standard FrodoKEM.
+* [Lean security proofs](Lean/FrodoSecurity/SECURITY-CLAIMS.md) and [GHS25 printed and verified bounds](Lean/GHS25/README.md), with [build instructions](Lean/BUILD.md).
 * [`LICENSE`](LICENSE): MIT license file.
 * [`README.md`](README.md): this readme file.
 

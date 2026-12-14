@@ -18,7 +18,9 @@ python3 Numerics/CheckedNumerics.py
 python3 Numerics/FailureBounds.py --python
 ```
 
-The claims target checks 10,160 security theorems. The broader audit checks 30,745 declarations in 982 library modules. Both allow only `propext`, `Classical.choice`, and `Quot.sound`. The two numerical scripts use arithmetic checks for the stated inputs, not cryptographic attack-cost lower bounds.
+The claims target and declaration audit include the [GHS25 chapter](GHS25/README.md). See the [audit summary](LEAN-AUDIT.md) for coverage and the permitted axioms. The two numerical scripts above check arithmetic for the stated inputs.
+
+To run the GHS25 checks alone from the `Lean` directory, use `sh GHS25/check.sh --cache` with Python 3.11 or later. This also runs a separate kernel replay and tests both numerical examples. The cache flag is optional when the required Mathlib files are present.
 
 C extraction replay also needs Python, `pycparser`, Git, and a C preprocessor. The checked setup used `pycparser==2.23` and a wrapper around `zig cc` 0.15.2 on x86-64 Linux. For native scalar tests with a system compiler, see [FactoredFrodo/README.md](FactoredFrodo/README.md). The [native evidence replay](FactoredFrodo/CRef_to_Lean/native-evidence/README.md) has separate prerequisites for its Lean checks and external solvers. The archive contains source and evidence, not `.lake` outputs or Python caches.
 

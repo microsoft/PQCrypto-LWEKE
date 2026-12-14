@@ -24,6 +24,8 @@ import SecurityProofs.Claims.Classical
 import SecurityProofs.Claims.Quantum
 import SecurityProofs.Claims.Lattice
 import SecurityProofs.Claims.Additional
+import SecurityProofs.Claims.GHS
+import SecurityProofs.GHSFrodo.Audit
 import Lean.Util.CollectAxioms
 import Lean.Elab.Command
 

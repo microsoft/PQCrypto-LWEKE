@@ -21,4 +21,10 @@ Unless a name is qualified by `Theorem1`–`Theorem5`, `Remark3`–`Remark4`, or
 
 The [adaptive Figure 5 CCA supplement](../DEPTH-SENSITIVE-CCA.md) gives a joint reduction to the adaptive game with framed $G_2$ issuance and a collectively programmed final hash, with explicit birthday costs. It also checks all-state simulator alignment, a mixed mark-blind address clock, and a shared-expansion bridge for fixed-Gen seeded-design LWE. The components do not yet provide the full tight adaptive CCA-to-LWE comparison.
 
-The [claims build](FrodoSecurityClaims.lean) checks the transitive axioms of 10,160 security theorems. The [library-wide audit](Tests/AuditAllDeclarations.lean) checks 30,745 declarations in 982 modules, including private declarations. Both allow only `propext`, `Classical.choice`, and `Quot.sound`, with no admitted proofs. [Build and replay instructions](README.md).
+## GHS25 in Lean
+
+The [GHS25 guide](../GHS25/README.md) compares the [printed and verified bounds](../GHS25/GHS25.pdf) for the salted transform of Glabush, Hövelmanns and Stebila. The [generic reductions](SecurityProofs/Claims/GHS.lean) address Theorems 5–8. The [quantum FrodoPKE results](SecurityProofs/GHSFrodo/Frodo.lean) use explicit rejection, uniform public matrices and either fresh noise or shared ideal seed expansion. The seeded bound requires a separate [one-pass query hypothesis](SecurityProofs/GHSFrodo/SeedMonitor.lean). These results leave the Figure 5 statements above unchanged.
+
+## Verification
+
+The [claims build](FrodoSecurityClaims.lean) checks transitive axioms of security theorems. The [library-wide audit](Tests/AuditAllDeclarations.lean) checks private and generated declarations as well. See [audit coverage](../LEAN-AUDIT.md) and [build and replay instructions](../BUILD.md).

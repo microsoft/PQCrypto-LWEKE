@@ -2,6 +2,8 @@
 
 Start with the [annotated published paper](../FrodoKEM-annotated-claims.pdf). Select a highlighted statement to open its verification note, which identifies the checked result, any change of scope, and the corresponding Lean declarations. [SECURITY-CLAIMS.md](SECURITY-CLAIMS.md) indexes the corresponding Lean declarations; [VerificationNotes](../VerificationNotes/README.md) contains the typesetting source and PDF rebuild instructions.
 
+[GHS25 in Lean](../GHS25/README.md) compares the [published and verified bounds](../GHS25/GHS25.pdf) for Theorems 5–8. The [FrodoPKE application](../GHS25/GHS25-Frodo-LWE.pdf) specializes the quantum reduction to the three Frodo profiles.
+
 [FrodoPaperTheorems.lean](FrodoPaperTheorems.lean) exports the five main theorems under `Frodo.Security.Paper`. To inspect the classical and quantum multi-user Figure 5 statements:
 
 ```lean

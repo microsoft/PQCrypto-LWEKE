@@ -4,7 +4,21 @@ The [annotated paper](FrodoKEM-annotated-claims.pdf) gives the current verified 
 
 ## Declaration and dependency checks
 
-The claims build checks transitive axioms for 10,160 security theorems. `Tests/AuditAllDeclarations.lean` also covers private and generated declarations: 30,745 declarations across 982 library modules. Both allow only `propext`, `Classical.choice`, and `Quot.sound`. The module inventory covers all three sibling packages.
+The [claims build](FrodoSecurity/FrodoSecurityClaims.lean) checks transitive axioms for 12,257 theorems in the `Frodo.Security` namespace. The [library-wide audit](FrodoSecurity/Tests/AuditAllDeclarations.lean) checks 36,342 declarations across 1,218 modules in all three sibling packages, including private and generated declarations. Both allow only `propext`, `Classical.choice` and `Quot.sound`.
+
+### GHS25 checks
+
+The following counts are from the [GHS25 replay](GHS25/check.sh) on Lean 4.36.0. The checks overlap and their counts should be read separately.
+
+| Check | Scope |
+| --- | --- |
+| [Generic reductions](FrodoSecurity/SecurityProofs/Claims/GHS.lean) | 5,041 declarations, including 2,978 theorems. The audit requires 124 named results. |
+| [FrodoPKE reductions](FrodoSecurity/SecurityProofs/GHSFrodo/Audit.lean) | 561 declarations, including 378 theorems, plus 3,130 supporting declarations. The audit requires 124 public and 95 private theorem names in 48 modules. |
+| [Kernel replay](GHS25/Replay.lean) | 5,541 distinct declarations, including 3,368 theorems, across [the 236 modules](GHS25/modules.txt). The replay excludes 75 unsafe or partial declarations, including zero theorems. |
+
+The replay uses the same Lean kernel as the build. The [GHS25 guide](GHS25/README.md) explains the hypotheses of the reductions, including the one-pass query bound for seeded expansion.
+
+### Dependency graph
 
 The dependency exporter reads the constants used by each elaborated type and value. This includes proofs selected by typeclass inference and automation. A source check complements that graph: a tactic may mention a lemma that does not survive in a proof term, and an inferred instance may be used without a written reference. From `FrodoSecurity`, after the build:
 
