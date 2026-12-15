@@ -95,18 +95,25 @@ jobs:
         S=""; [ "${{ matrix.generation_a }}" = "SHAKE128" ] && S="_shake"
         for n in 640 976 1344; do qemu-${{ matrix.target.qemu }} ./efrodo${n}/PQCtestKAT_kem${S}; done
   test-sanitize:
+    name: sanitize-${{ matrix.sanitizer }} / ${{ matrix.opt_level }} / ${{ matrix.generation_a }} / openssl=${{ matrix.use_openssl }}
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         generation_a: ['AES128', 'SHAKE128']
         opt_level: ['REFERENCE', 'FAST_GENERIC', 'FAST']
         sanitizer: ['address', 'undefined']
+        use_openssl: ['TRUE', 'FALSE']
+        exclude:
+          - generation_a: 'SHAKE128'
+            use_openssl: 'FALSE'
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Build
       env:
         GENERATION_A: ${{ matrix.generation_a }}
         OPT_LEVEL: ${{ matrix.opt_level }}
+        USE_OPENSSL: ${{ matrix.use_openssl }}
         BENCHMARKS: "FALSE"
         EXTRA_CFLAGS: -g3 -fno-omit-frame-pointer -fno-optimize-sibling-calls -fsanitize-address-use-after-scope -fsanitize=${{ matrix.sanitizer }} -fno-sanitize-recover=${{ matrix.sanitizer }}
       run: |
@@ -125,11 +132,17 @@ jobs:
         cd eFrodoKEM
         efrodo1344/test_KEM nobench
   test-valgrind-constant-time:
+    name: valgrind / ${{ matrix.opt_level }} / ${{ matrix.generation_a }} / openssl=${{ matrix.use_openssl }}
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         generation_a: ['AES128', 'SHAKE128']
         opt_level: ['REFERENCE', 'FAST_GENERIC', 'FAST']
+        use_openssl: ['TRUE', 'FALSE']
+        exclude:
+          - generation_a: 'SHAKE128'
+            use_openssl: 'FALSE'
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Install valgrind
@@ -141,7 +154,9 @@ jobs:
         DO_VALGRIND_CHECK: "TRUE"
         GENERATION_A: ${{ matrix.generation_a }}
         OPT_LEVEL: ${{ matrix.opt_level }}
+        USE_OPENSSL: ${{ matrix.use_openssl }}
         BENCHMARKS: "FALSE"
+        EXTRA_CFLAGS: "-fno-builtin"
       run: |
         cd eFrodoKEM
         make CC=clang

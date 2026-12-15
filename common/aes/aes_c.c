@@ -2,6 +2,9 @@
 // https://github.com/kokke/tiny-AES-c
 //
 // This is a slightly modified version.
+// 
+// IMPORTANT NOTE: table-based AES, not constant-time. Only safe with public keys and data
+//                 (in FrodoKEM, matrix A generation from the public seedA).
 
 #include <assert.h>
 #include <string.h>
@@ -315,7 +318,10 @@ static void Cipher(const uint8_t* RoundKey, uint32_t Nr)
 
 static inline void aes128_enc(const uint8_t* input, const uint8_t* schedule, uint8_t* output)
 {
-  memcpy(output, input, 16);
+  // Copy input to output, and work in-memory on output (skip when encrypting in place)
+  if (output != input) {
+    memcpy(output, input, 16);
+  }
   state = (state_t*)output;
 
   // The next function call encrypts the PlainText with the Key using AES algorithm.
@@ -325,8 +331,10 @@ static inline void aes128_enc(const uint8_t* input, const uint8_t* schedule, uin
 
 static inline void aes256_enc(const uint8_t* input, const uint8_t* schedule, uint8_t* output)
 {
-  // Copy input to output, and work in-memory on output
-  memcpy(output, input, 16);
+  // Copy input to output, and work in-memory on output (skip when encrypting in place)
+  if (output != input) {
+    memcpy(output, input, 16);
+  }
   state = (state_t*)output;
 
   // The next function call encrypts the PlainText with the Key using AES algorithm.

@@ -36,7 +36,7 @@ static int kem_keypair(unsigned char* pk, unsigned char* sk)
     if (randombytes(randomness, CRYPTO_BYTES + CRYPTO_BYTES + BYTES_SEED_A) != 0)
         return 1;
 #ifdef DO_VALGRIND_CHECK
-    VALGRIND_MAKE_MEM_UNDEFINED(randomness, CRYPTO_BYTES + CRYPTO_BYTES + BYTES_SEED_A);
+    VALGRIND_MAKE_MEM_UNDEFINED(randomness, CRYPTO_BYTES + CRYPTO_BYTES);                       // seed for seedA is public, stays defined
 #endif
     shake(pk_seedA, BYTES_SEED_A, randomness_z, BYTES_SEED_A);
 
@@ -71,7 +71,7 @@ static int kem_keypair(unsigned char* pk, unsigned char* sk)
     clear_bytes(randomness, 2*CRYPTO_BYTES);
     clear_bytes(shake_input_seedSE, 1 + CRYPTO_BYTES);
 #ifdef DO_VALGRIND_CHECK
-    VALGRIND_MAKE_MEM_DEFINED(randomness, CRYPTO_BYTES + CRYPTO_BYTES + BYTES_SEED_A);
+    VALGRIND_MAKE_MEM_DEFINED(randomness, CRYPTO_BYTES + CRYPTO_BYTES);
 #endif
     return 0;
 }
@@ -110,7 +110,7 @@ static int kem_enc(unsigned char *ct, unsigned char *ss, const unsigned char *pk
         return 1;
 #ifdef DO_VALGRIND_CHECK
     VALGRIND_MAKE_MEM_UNDEFINED(mu, BYTES_MU);
-    VALGRIND_MAKE_MEM_UNDEFINED(pk, CRYPTO_PUBLICKEYBYTES);
+    VALGRIND_MAKE_MEM_UNDEFINED(pk_b, CRYPTO_PUBLICKEYBYTES - BYTES_SEED_A);                    // seedA is public, stays defined
 #endif
     shake(G2out, CRYPTO_BYTES + CRYPTO_BYTES, G2in, BYTES_PKHASH + BYTES_MU);
 
@@ -152,7 +152,7 @@ static int kem_enc(unsigned char *ct, unsigned char *ss, const unsigned char *pk
     clear_bytes(shake_input_seedSE, 1 + CRYPTO_BYTES);
 #ifdef DO_VALGRIND_CHECK
     VALGRIND_MAKE_MEM_DEFINED(mu, BYTES_MU);
-    VALGRIND_MAKE_MEM_DEFINED(pk, CRYPTO_PUBLICKEYBYTES);
+    VALGRIND_MAKE_MEM_DEFINED(pk_b, CRYPTO_PUBLICKEYBYTES - BYTES_SEED_A);
 #endif
     return 0;
 }
@@ -209,7 +209,8 @@ int crypto_kem_dec(unsigned char *ss, const unsigned char *ct, const unsigned ch
     uint8_t shake_input_seedSEprime[1 + CRYPTO_BYTES];       // contains secret data
 
 #ifdef DO_VALGRIND_CHECK
-    VALGRIND_MAKE_MEM_UNDEFINED(sk, CRYPTO_SECRETKEYBYTES);
+    VALGRIND_MAKE_MEM_UNDEFINED(sk, CRYPTO_BYTES);                                              // sk_s
+    VALGRIND_MAKE_MEM_UNDEFINED(pk_b, CRYPTO_SECRETKEYBYTES - CRYPTO_BYTES - BYTES_SEED_A);     // pk_b||sk_S||sk_pkh (seedA is public, stays defined)
     VALGRIND_MAKE_MEM_UNDEFINED(ct, CRYPTO_CIPHERTEXTBYTES);
 #endif
 
@@ -273,7 +274,8 @@ int crypto_kem_dec(unsigned char *ss, const unsigned char *ct, const unsigned ch
     clear_bytes(Fin_k, CRYPTO_BYTES);
     clear_bytes(shake_input_seedSEprime, 1 + CRYPTO_BYTES);
 #ifdef DO_VALGRIND_CHECK
-    VALGRIND_MAKE_MEM_DEFINED(sk, CRYPTO_SECRETKEYBYTES);
+    VALGRIND_MAKE_MEM_DEFINED(sk, CRYPTO_BYTES);
+    VALGRIND_MAKE_MEM_DEFINED(pk_b, CRYPTO_SECRETKEYBYTES - CRYPTO_BYTES - BYTES_SEED_A);
     VALGRIND_MAKE_MEM_DEFINED(ct, CRYPTO_CIPHERTEXTBYTES);
 #endif
     return 0;

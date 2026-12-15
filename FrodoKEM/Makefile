@@ -102,14 +102,6 @@ ifeq "$(BENCHMARKS)" "FALSE"
 CFLAGS+= -DNO_BENCHMARKS
 endif
 
-ifeq "$(CC)" "gcc"
-ifneq "$(ARCHITECTURE)" "_PPC_"
-ifneq "$(ARCHITECTURE)" "_S390X_"
-CFLAGS+= -march=native
-endif
-endif
-endif
-
 ifeq "$(USE_OPENSSL)" "FALSE"
 LDFLAGS=-lm
 else
