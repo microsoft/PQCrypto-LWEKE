@@ -216,3 +216,23 @@ jobs:
         TSAN_OPTIONS: halt_on_error=1
       run: |
         ./frodo640/test_threads
+  test-link-all:
+    name: link all parameter sets / ${{ matrix.opt_level }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        opt_level: ['REFERENCE', 'FAST_GENERIC', 'FAST']
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Build FrodoKEM and eFrodoKEM
+      run: |
+        make -C FrodoKEM  OPT_LEVEL=${{ matrix.opt_level }} USE_OPENSSL=FALSE BENCHMARKS=FALSE lib640 lib976 lib1344
+        make -C eFrodoKEM OPT_LEVEL=${{ matrix.opt_level }} USE_OPENSSL=FALSE BENCHMARKS=FALSE lib640 lib976 lib1344
+    - name: Link all parameter sets into one program
+      run: |
+        gcc FrodoKEM/tests/test_link.c \
+            FrodoKEM/frodo640/libfrodo.a  FrodoKEM/frodo976/libfrodo.a  FrodoKEM/frodo1344/libfrodo.a \
+            eFrodoKEM/efrodo640/libefrodo.a eFrodoKEM/efrodo976/libefrodo.a eFrodoKEM/efrodo1344/libefrodo.a \
+            -lm -o test_link
+        ./test_link

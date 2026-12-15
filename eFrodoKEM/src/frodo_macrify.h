@@ -11,6 +11,24 @@
 #include <stdint.h>
 #include "config.h"
 
+// Parameter-set-specific internal symbols get a per-parameter-set suffix (FRODO_SUFFIX, defined in
+// frodoXXX.c before including this header) so that several parameter sets can be linked together.
+#if defined(FRODO_SUFFIX)
+    #define FRODO_CONCAT_(a, b) a##b
+    #define FRODO_CONCAT(a, b)  FRODO_CONCAT_(a, b)
+    #define FRODO_NAMESPACE(x)  FRODO_CONCAT(x, FRODO_SUFFIX)
+
+    #define frodo_sample_n              FRODO_NAMESPACE(frodo_sample_n)
+    #define frodo_mul_add_as_plus_e     FRODO_NAMESPACE(frodo_mul_add_as_plus_e)
+    #define frodo_mul_add_sa_plus_e     FRODO_NAMESPACE(frodo_mul_add_sa_plus_e)
+    #define frodo_mul_add_sb_plus_e     FRODO_NAMESPACE(frodo_mul_add_sb_plus_e)
+    #define frodo_mul_bs                FRODO_NAMESPACE(frodo_mul_bs)
+    #define frodo_add                   FRODO_NAMESPACE(frodo_add)
+    #define frodo_sub                   FRODO_NAMESPACE(frodo_sub)
+    #define frodo_key_encode            FRODO_NAMESPACE(frodo_key_encode)
+    #define frodo_key_decode            FRODO_NAMESPACE(frodo_key_decode)
+#endif
+
 
 void frodo_pack(unsigned char *out, const size_t outlen, const uint16_t *in, const size_t inlen, const unsigned char lsb);
 void frodo_unpack(uint16_t *out, const size_t outlen, const unsigned char *in, const size_t inlen, const unsigned char lsb);

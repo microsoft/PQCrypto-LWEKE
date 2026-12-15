@@ -6,6 +6,9 @@
 *********************************************************************************************/
 
 #include "api_efrodo640.h"
+
+// Suffix for parameter-set-specific internal symbols (see frodo_macrify.h)
+#define FRODO_SUFFIX _eFrodo640
 #include "frodo_macrify.h"
 
 
@@ -29,8 +32,8 @@
 #define shake     shake128
 
 // CDF table
-uint16_t CDF_TABLE[13] = {4643, 13363, 20579, 25843, 29227, 31145, 32103, 32525, 32689, 32745, 32762, 32766, 32767};
-uint16_t CDF_TABLE_LEN = 13;
+static const uint16_t CDF_TABLE[13] = {4643, 13363, 20579, 25843, 29227, 31145, 32103, 32525, 32689, 32745, 32762, 32766, 32767};
+static const uint16_t CDF_TABLE_LEN = 13;
 
 #define crypto_kem_keypair_enc        crypto_kem_keypair_enc_eFrodo640
 #define crypto_kem_dec                crypto_kem_dec_eFrodo640
