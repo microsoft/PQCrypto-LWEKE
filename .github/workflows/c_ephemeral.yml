@@ -178,3 +178,41 @@ jobs:
       run: |
         cd eFrodoKEM
         make test1344
+  test-thread-sanitize:
+    name: tsan / ${{ matrix.opt_level }} / ${{ matrix.generation_a }} / openssl=${{ matrix.use_openssl }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        generation_a: ['AES128', 'SHAKE128']
+        opt_level: ['REFERENCE', 'FAST_GENERIC', 'FAST']
+        use_openssl: ['TRUE', 'FALSE']
+        exclude:
+          - generation_a: 'SHAKE128'
+            use_openssl: 'FALSE'
+    defaults:
+      run:
+        working-directory: eFrodoKEM
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Reduce ASLR entropy for ThreadSanitizer
+      run: sudo sysctl vm.mmap_rnd_bits=28
+    - name: Build library
+      env:
+        GENERATION_A: ${{ matrix.generation_a }}
+        OPT_LEVEL: ${{ matrix.opt_level }}
+        USE_OPENSSL: ${{ matrix.use_openssl }}
+        BENCHMARKS: "FALSE"
+        EXTRA_CFLAGS: -g -O1 -fsanitize=thread
+      run: |
+        make CC=clang
+    - name: Build thread test
+      run: |
+        LIBS="-lm -lpthread"
+        [ "${{ matrix.use_openssl }}" = "TRUE" ] && LIBS="$LIBS -lssl -lcrypto"
+        clang -g -O1 -fsanitize=thread tests/test_threads.c -L./efrodo640 -lefrodo $LIBS -o efrodo640/test_threads
+    - name: Run thread test
+      env:
+        TSAN_OPTIONS: halt_on_error=1
+      run: |
+        ./efrodo640/test_threads

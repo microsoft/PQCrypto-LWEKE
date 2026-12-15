@@ -1,7 +1,8 @@
 /********************************************************************************************
 * Hardware-based random number generation function
 *
-* It uses /dev/urandom in Unix-like OSs and CNG's BCryptGenRandom function in Windows
+* It uses getrandom() on Linux, /dev/urandom in other Unix-like OSs, and CNG's BCryptGenRandom 
+* function in Windows. No global state is used, so the function is thread-safe.
 *********************************************************************************************/ 
 
 #include "random.h"
@@ -10,9 +11,13 @@
     #include <windows.h>
     #include <bcrypt.h>
 #elif defined(NIX)
+    #include <errno.h>
     #include <unistd.h>
     #include <fcntl.h>
-    static int lock = -1;
+    #if defined(__linux__) && defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 25))
+        #include <sys/random.h>
+        #define HAVE_GETRANDOM
+    #endif
 #endif
 
 #define passed 0 
@@ -28,27 +33,43 @@ int randombytes(unsigned char* random_array, unsigned long long nbytes)
     }
 
 #elif defined(NIX)
-    int r, n = (int)nbytes, count = 0;
-    
-    if (lock == -1) {
-        do {
-            lock = open("/dev/urandom", O_RDONLY);
-            if (lock == -1) {
-                sleep(1);
-            }
-        } while (lock == -1);
+    size_t count = 0, n = (size_t)nbytes;
+
+#if defined(HAVE_GETRANDOM)
+    while (n > 0) {
+        ssize_t r = getrandom(random_array + count, n, 0);
+        if (r == -1) {
+            if (errno == EINTR) continue;
+            return failed;
+        }
+        count += (size_t)r;
+        n -= (size_t)r;
+    }
+#else
+    int fd;
+    do {
+        fd = open("/dev/urandom", O_RDONLY | O_CLOEXEC);
+    } while (fd == -1 && errno == EINTR);
+    if (fd == -1) {
+        return failed;
     }
 
     while (n > 0) {
-        do {
-            r = read(lock, random_array+count, n);
-            if (r == -1) {
-                sleep(1);
-            }
-        } while (r == -1);
-        count += r;
-        n -= r;
+        ssize_t r = read(fd, random_array + count, n);
+        if (r == -1) {
+            if (errno == EINTR) continue;
+            close(fd);
+            return failed;
+        }
+        if (r == 0) {
+            close(fd);
+            return failed;
+        }
+        count += (size_t)r;
+        n -= (size_t)r;
     }
+    close(fd);
+#endif
 #endif
 
     return passed;
