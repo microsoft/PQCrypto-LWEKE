@@ -213,6 +213,6 @@ jobs:
         clang -g -O1 -fsanitize=thread tests/test_threads.c -L./efrodo640 -lefrodo $LIBS -o efrodo640/test_threads
     - name: Run thread test
       env:
-        TSAN_OPTIONS: halt_on_error=1
+        TSAN_OPTIONS: halt_on_error=1 suppressions=${{ github.workspace }}/.github/tsan-suppressions.txt
       run: |
         ./efrodo640/test_threads

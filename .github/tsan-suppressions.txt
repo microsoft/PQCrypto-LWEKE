@@ -1,0 +1,3 @@
+# OpenSSL is not built with -fsanitize=thread in CI. Since TSan can't see it internally,
+# its thread-safe one-time initialization is reported as a data race.
+called_from_lib:libcrypto.so
