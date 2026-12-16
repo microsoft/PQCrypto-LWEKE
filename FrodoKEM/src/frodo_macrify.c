@@ -136,6 +136,11 @@ int frodo_mul_add_sa_plus_e(uint16_t *out, const uint16_t *s, uint16_t *e, const
   // T. Schneider, C. van Vredendaal, "The Matrix Reloaded: Multiplication Strategies in FrodoKEM". https://eprint.iacr.org/2021/711
     int i, j, q, p; 
     ALIGN_HEADER(32) uint16_t A[PARAMS_N*8] ALIGN_FOOTER(32) = {0};
+#if !defined(USE_AVX2)
+    int16_t sp[8];
+#else
+    __m256i sp[8];
+#endif
 
 #if defined(USE_AES128_FOR_A)
 #if !defined(USE_OPENSSL)
@@ -231,7 +236,6 @@ int frodo_mul_add_sa_plus_e(uint16_t *out, const uint16_t *s, uint16_t *e, const
 #if !defined(USE_AVX2)
         for (j = 0; j < PARAMS_NBAR; j++) {
             uint16_t sum = 0;
-            int16_t sp[8];
             for (p = 0; p < 8; p++) {
                 sp[p] = s[j*PARAMS_N + i + p];
             }
@@ -246,7 +250,7 @@ int frodo_mul_add_sa_plus_e(uint16_t *out, const uint16_t *s, uint16_t *e, const
     }
 #else  // Using vector intrinsics
         for (j = 0; j < PARAMS_NBAR; j++) {
-            __m256i b, sp[8], acc;
+            __m256i b, acc;
             for (p = 0; p < 8; p++) {
                 sp[p] = _mm256_set1_epi16(s[j*PARAMS_N + i + p]);
             }
@@ -262,6 +266,7 @@ int frodo_mul_add_sa_plus_e(uint16_t *out, const uint16_t *s, uint16_t *e, const
         }
     }
 #endif
+    clear_bytes((uint8_t*)sp, sizeof(sp));
     memcpy((unsigned char*)out, (unsigned char*)e, 2*PARAMS_N*PARAMS_NBAR);
 
 #if defined(USE_AES128_FOR_A)

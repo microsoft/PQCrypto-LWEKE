@@ -33,8 +33,10 @@ static int kem_keypair(unsigned char* pk, unsigned char* sk)
     uint8_t shake_input_seedSE[1 + CRYPTO_BYTES];           // contains secret data
 
     // Generate the secret value s, the seed for S and E, and the seed for the seed for A. Add seed_A to the public key
-    if (randombytes(randomness, CRYPTO_BYTES + CRYPTO_BYTES + BYTES_SEED_A) != 0)
+    if (randombytes(randomness, CRYPTO_BYTES + CRYPTO_BYTES + BYTES_SEED_A) != 0) {
+        clear_bytes(randomness, CRYPTO_BYTES + CRYPTO_BYTES + BYTES_SEED_A);
         return 1;
+    }
 #ifdef DO_VALGRIND_CHECK
     VALGRIND_MAKE_MEM_UNDEFINED(randomness, CRYPTO_BYTES + CRYPTO_BYTES);                       // seed for seedA is public, stays defined
 #endif
@@ -106,8 +108,10 @@ static int kem_enc(unsigned char *ct, unsigned char *ss, const unsigned char *pk
 
     // pkh <- G_1(pk), generate random mu, compute (seedSE || k) = G_2(pkh || mu)
     shake(pkh, BYTES_PKHASH, pk, CRYPTO_PUBLICKEYBYTES);
-    if (randombytes(mu, BYTES_MU) != 0)
+    if (randombytes(mu, BYTES_MU) != 0) {
+        clear_bytes(mu, BYTES_MU);
         return 1;
+    }
 #ifdef DO_VALGRIND_CHECK
     VALGRIND_MAKE_MEM_UNDEFINED(mu, BYTES_MU);
     VALGRIND_MAKE_MEM_UNDEFINED(pk_b, CRYPTO_PUBLICKEYBYTES - BYTES_SEED_A);                    // seedA is public, stays defined
@@ -167,8 +171,10 @@ int crypto_kem_keypair_enc(unsigned char* ct, unsigned char* ss, unsigned char* 
 
     if (kem_keypair(pk, sk) != 0)
         return 1;
-    if (kem_enc(ct, ss, pk) != 0)
+    if (kem_enc(ct, ss, pk) != 0) {
+        clear_bytes(sk, CRYPTO_SECRETKEYBYTES);
         return 1;
+    }
 
     return 0;
 }
@@ -265,6 +271,8 @@ int crypto_kem_dec(unsigned char *ss, const unsigned char *ct, const unsigned ch
 
     // Cleanup:
     clear_bytes((uint8_t *)W, PARAMS_NBAR*PARAMS_NBAR*sizeof(uint16_t));
+    clear_bytes((uint8_t*)BBp, PARAMS_N*PARAMS_NBAR*sizeof(uint16_t));
+    clear_bytes((uint8_t*)CC, PARAMS_NBAR*PARAMS_NBAR*sizeof(uint16_t));
     clear_bytes((uint8_t *)Sp, PARAMS_N*PARAMS_NBAR*sizeof(uint16_t));
     clear_bytes((uint8_t *)S, PARAMS_N*PARAMS_NBAR*sizeof(uint16_t));
     clear_bytes((uint8_t *)Ep, PARAMS_N*PARAMS_NBAR*sizeof(uint16_t));
