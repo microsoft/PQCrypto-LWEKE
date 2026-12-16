@@ -341,6 +341,16 @@ void KeccakF1600_StatePermute(uint64_t * state)
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 
+static void keccak_zeroize(void* mem, size_t n)
+{ // Clear memory holding secret data. The volatile pointer prevents the compiler from removing the stores.
+    volatile uint8_t* v = (volatile uint8_t*)mem;
+
+    while (n--) {
+        *v++ = 0;
+    }
+}
+
+
 static void keccak_absorb(uint64_t *s, unsigned int r, const unsigned char *m, unsigned long long int mlen, unsigned char p)
 {
   unsigned long long i;
@@ -364,6 +374,8 @@ static void keccak_absorb(uint64_t *s, unsigned int r, const unsigned char *m, u
   t[r - 1] |= 128;
   for (i = 0; i < r / 8; ++i)
     s[i] ^= load64(t + 8 * i);
+
+  keccak_zeroize(t, sizeof(t));
 }
 
 
@@ -420,6 +432,9 @@ void shake128(unsigned char *output, unsigned long long outlen, const unsigned c
     for (i = 0; i < outlen; i++)
       output[i] = t[i];
   }
+
+  keccak_zeroize(s, sizeof(s));
+  keccak_zeroize(t, sizeof(t));
 }
 
 
@@ -462,4 +477,7 @@ void shake256(unsigned char *output, unsigned long long outlen, const unsigned c
     for (i = 0; i < outlen; i++)
       output[i] = t[i];
   }
+
+  keccak_zeroize(s, sizeof(s));
+  keccak_zeroize(t, sizeof(t));
 }
